@@ -296,6 +296,72 @@
                 </a>
             </div>
         </section>
+
+        <!-- Case Studies -->
+        <section class="case-studies" id="case-studies">
+            <div class="section-header">
+                <h2>📚 Case Studies</h2>
+                <p>Real-world lessons from production AI agents</p>
+            </div>
+
+            <div class="case-studies-grid">
+                <!-- Manus Case Study -->
+                <article class="case-study-card">
+                    <div class="case-study-header">
+                        <span class="case-study-icon">🤖</span>
+                        <div class="case-study-meta">
+                            <h3>Manus: Context Engineering for AI Agents</h3>
+                            <span class="case-study-author">By Yichao 'Peak' Ji</span>
+                        </div>
+                    </div>
+                    <div class="case-study-content">
+                        <p class="case-study-summary">
+                            Key lessons from building Manus, a production AI agent that prioritized <strong>context engineering over model training</strong> for faster iteration. The team discovered that <strong>KV-cache hit rate</strong> is the most critical metric for production agents—keeping prompt prefixes stable and context append-only dramatically improves performance and cost.
+                        </p>
+                        <ul class="case-study-insights">
+                            <li><strong>File System as Context:</strong> Use the filesystem as unlimited, persistent external memory for agents</li>
+                            <li><strong>Tool Masking:</strong> Mask tools via logits instead of removing them mid-iteration to preserve cache</li>
+                            <li><strong>Attention via Recitation:</strong> Use todo.md patterns to manipulate model attention through recitation</li>
+                            <li><strong>Learn from Errors:</strong> Keep failures in context so agents learn from mistakes</li>
+                            <li><strong>Avoid Few-shot Ruts:</strong> Prevent repetitive patterns by varying examples</li>
+                        </ul>
+                    </div>
+                    <div class="case-study-footer">
+                        <a href="https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+                            Read Full Article →
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Anthropic Agent Skills Case Study -->
+                <article class="case-study-card">
+                    <div class="case-study-header">
+                        <span class="case-study-icon">🧠</span>
+                        <div class="case-study-meta">
+                            <h3>Anthropic: Agent Skills for Real-World Tasks</h3>
+                            <span class="case-study-author">By Anthropic Research</span>
+                        </div>
+                    </div>
+                    <div class="case-study-content">
+                        <p class="case-study-summary">
+                            Anthropic introduces <strong>Agent Skills</strong>—a structured approach to extending Claude's capabilities through organized folders containing SKILL.md files with instructions, scripts, and resources. This enables <strong>progressive disclosure</strong> of context: agents first load metadata, then full skill files, then linked resources as needed.
+                        </p>
+                        <ul class="case-study-insights">
+                            <li><strong>Composable Expertise:</strong> Skills are modular, domain-specific capabilities that can be combined</li>
+                            <li><strong>Progressive Disclosure:</strong> Load context incrementally—metadata first, details on demand</li>
+                            <li><strong>Executable Code:</strong> Skills can include scripts for deterministic operations</li>
+                            <li><strong>Claude's Perspective:</strong> Design skills by thinking from the agent's viewpoint</li>
+                            <li><strong>Open Standard:</strong> Published as an open specification at agentskills.io</li>
+                        </ul>
+                    </div>
+                    <div class="case-study-footer">
+                        <a href="https://www.anthropic.com/engineering/agent-skills" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+                            Read Full Article →
+                        </a>
+                    </div>
+                </article>
+            </div>
+        </section>
     </main>
 
     <footer class="main-footer">

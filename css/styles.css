@@ -936,6 +936,107 @@ strong {
     color: var(--bg-dark);
 }
 
+/* Case Studies Section */
+.case-studies {
+    padding: var(--spacing-3xl) 0;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-left: var(--spacing-lg);
+    padding-right: var(--spacing-lg);
+}
+
+.case-studies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+    gap: var(--spacing-xl);
+    margin-top: var(--spacing-xl);
+}
+
+.case-study-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--border);
+    padding: var(--spacing-xl);
+    display: flex;
+    flex-direction: column;
+    transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+.case-study-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-xl);
+    border-color: var(--primary);
+}
+
+.case-study-header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.case-study-icon {
+    font-size: 2.5rem;
+    flex-shrink: 0;
+}
+
+.case-study-meta h3 {
+    margin-bottom: var(--spacing-xs);
+    color: var(--text-primary);
+    font-size: 1.25rem;
+}
+
+.case-study-author {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.case-study-content {
+    flex: 1;
+}
+
+.case-study-summary {
+    color: var(--text-secondary);
+    margin-bottom: var(--spacing-lg);
+    line-height: 1.7;
+}
+
+.case-study-summary strong {
+    color: var(--primary-light);
+}
+
+.case-study-insights {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.case-study-insights li {
+    padding: var(--spacing-sm) 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.9375rem;
+}
+
+.case-study-insights li:last-child {
+    border-bottom: none;
+}
+
+.case-study-insights li strong {
+    color: var(--text-primary);
+}
+
+.case-study-footer {
+    margin-top: var(--spacing-xl);
+    padding-top: var(--spacing-lg);
+    border-top: 1px solid var(--border);
+}
+
+.case-study-footer .btn {
+    width: 100%;
+    text-align: center;
+}
+
 /* Responsive Design */
 @media (max-width: 1024px) {
     .hero {
@@ -1004,6 +1105,10 @@ strong {
     }
     
     .anti-patterns-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .case-studies-grid {
         grid-template-columns: 1fr;
     }
     
