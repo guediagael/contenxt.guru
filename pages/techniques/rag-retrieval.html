@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Retrieval - Context.Guru</title>
+    <meta name="description" content="Learn how to retrieve and inject relevant documents into your agent's context using Retrieval Augmented Generation.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>RAG Retrieval</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">🔍</span>
+                <div>
+                    <h1>RAG Retrieval</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-model">Model Context</span>
+                        <span class="technique-category">Context Injection</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐⭐ Intermediate</dd>
+                    <dt>Context Type</dt>
+                    <dd>Model Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Knowledge-intensive tasks</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#strategies">Retrieval Strategies</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Large Language Models have two fundamental limitations when it comes to knowledge:
+                </p>
+                <ul>
+                    <li><strong>Knowledge cutoff</strong> — They only know what was in their training data up to a certain date</li>
+                    <li><strong>No access to private data</strong> — They can't see your company's documents, databases, or internal wikis</li>
+                    <li><strong>Hallucination risk</strong> — Without grounding, they may confidently generate incorrect information</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <div class="info-box-title">🚫 Anti-Pattern: Trusting Model Knowledge</div>
+                    <p>
+                        Relying on the model's parametric knowledge for domain-specific or up-to-date 
+                        information leads to hallucinations, outdated answers, and frustrated users.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Retrieval Augmented Generation (RAG)</strong> solves this by fetching relevant 
+                    documents from an external knowledge base and injecting them into the model's context 
+                    before generation.
+                </p>
+                
+                <div class="diagram">
+                    <div class="diagram-flow">
+                        <div class="diagram-step">
+                            <span class="step-icon">❓</span>
+                            <span>User Query</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🔍</span>
+                            <span>Retrieve Docs</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">📋</span>
+                            <span>Inject Context</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🤖</span>
+                            <span>Generate</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Basic RAG Pattern</h3>
+                <p>The simplest RAG implementation retrieves documents based on the user's query:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangChain</span>
+                    </div>
+                    <pre><code>from langchain_openai import OpenAIEmbeddings
+from langchain_community.vectorstores import Chroma
+from langchain_core.messages import SystemMessage
+
+# Initialize vector store
+embeddings = OpenAIEmbeddings()
+vector_store = Chroma(
+    collection_name="knowledge_base",
+    embedding_function=embeddings
+)
+
+def retrieve_and_inject(messages: list, config: dict) -> list:
+    """Retrieve relevant docs and inject into context."""
+    
+    # Get the latest user message
+    user_query = messages[-1].content
+    
+    # Retrieve relevant documents
+    docs = vector_store.similarity_search(user_query, k=5)
+    
+    # Format documents for context
+    context = "\n\n---\n\n".join([
+        f"Source: {doc.metadata.get('source', 'Unknown')}\n{doc.page_content}"
+        for doc in docs
+    ])
+    
+    # Create injection message
+    knowledge_msg = SystemMessage(content=f"""Relevant Knowledge:
+
+{context}
+
+Use this information to answer the user's question. If the information 
+doesn't contain the answer, say so clearly.""")
+    
+    # Insert after system prompt, before user message
+    return [messages[0], knowledge_msg] + messages[1:]</code></pre>
+                </div>
+
+                <h3>Agentic RAG with Tools</h3>
+                <p>
+                    For more control, expose retrieval as a tool the agent can use when needed:
+                </p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from langchain_core.tools import tool
+
+@tool
+def search_knowledge_base(query: str, category: str = None) -> str:
+    """Search the knowledge base for relevant information.
+    
+    Args:
+        query: The search query
+        category: Optional category filter (e.g., 'policies', 'products', 'faqs')
+    
+    Returns:
+        Relevant documents from the knowledge base
+    """
+    # Build filter if category specified
+    filter_dict = {"category": category} if category else None
+    
+    # Perform retrieval
+    docs = vector_store.similarity_search(
+        query, 
+        k=5, 
+        filter=filter_dict
+    )
+    
+    if not docs:
+        return "No relevant documents found."
+    
+    # Format results
+    results = []
+    for i, doc in enumerate(docs, 1):
+        results.append(f"""
+Document {i}:
+Source: {doc.metadata.get('source', 'Unknown')}
+Content: {doc.page_content}
+""")
+    
+    return "\n---\n".join(results)
+
+# Create agent with RAG tool
+agent = create_react_agent(
+    model,
+    tools=[search_knowledge_base, ...other_tools],
+    prompt="You are a helpful assistant with access to a knowledge base..."
+)</code></pre>
+                </div>
+
+                <h3>Pre-Model Hook for Automatic RAG</h3>
+                <p>
+                    Automatically retrieve and inject context before every model call:
+                </p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from langgraph.prebuilt import create_react_agent
+
+def rag_pre_hook(messages: list, config: dict) -> list:
+    """Pre-model hook that injects RAG context."""
+    
+    # Only retrieve for user messages
+    if not messages or messages[-1].type != "human":
+        return messages
+    
+    query = messages[-1].content
+    
+    # Check if we've already retrieved for this query (avoid duplicates)
+    retrieval_cache = config.get("retrieval_cache", {})
+    if query in retrieval_cache:
+        return messages
+    
+    # Perform retrieval
+    docs = vector_store.similarity_search(query, k=3)
+    
+    if docs:
+        context = format_docs(docs)
+        injection = SystemMessage(
+            content=f"[Retrieved Context]\n{context}\n[End Context]"
+        )
+        # Insert after system message
+        return [messages[0], injection] + messages[1:]
+    
+    return messages
+
+# Apply hook to model
+wrapped_model = model.with_pre_hook(rag_pre_hook)</code></pre>
+                </div>
+            </section>
+
+            <section id="strategies">
+                <h2>Retrieval Strategies</h2>
+
+                <div class="example-card">
+                    <h4>🎯 Semantic Search</h4>
+                    <p>Find documents based on meaning similarity using embeddings:</p>
+                    <div class="code-block small">
+                        <pre><code># Basic semantic search
+docs = vector_store.similarity_search(query, k=5)
+
+# With relevance scores
+docs_with_scores = vector_store.similarity_search_with_score(query, k=5)
+# Filter by threshold
+relevant = [(doc, score) for doc, score in docs_with_scores if score > 0.7]</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>🔀 Hybrid Search</h4>
+                    <p>Combine semantic search with keyword matching for better recall:</p>
+                    <div class="code-block small">
+                        <pre><code>from langchain.retrievers import EnsembleRetriever
+from langchain_community.retrievers import BM25Retriever
+
+# Create retrievers
+semantic = vector_store.as_retriever(search_kwargs={"k": 5})
+keyword = BM25Retriever.from_documents(documents)
+
+# Combine with weighted ensemble
+hybrid = EnsembleRetriever(
+    retrievers=[semantic, keyword],
+    weights=[0.6, 0.4]
+)</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>🔄 Multi-Query Retrieval</h4>
+                    <p>Generate multiple query variations to improve recall:</p>
+                    <div class="code-block small">
+                        <pre><code>from langchain.retrievers import MultiQueryRetriever
+
+multi_query = MultiQueryRetriever.from_llm(
+    retriever=vector_store.as_retriever(),
+    llm=model
+)
+
+# Automatically generates query variations and combines results
+docs = multi_query.get_relevant_documents(query)</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>📖 Contextual Compression</h4>
+                    <p>Extract only the relevant parts of retrieved documents:</p>
+                    <div class="code-block small">
+                        <pre><code>from langchain.retrievers import ContextualCompressionRetriever
+from langchain.retrievers.document_compressors import LLMChainExtractor
+
+compressor = LLMChainExtractor.from_llm(model)
+compression_retriever = ContextualCompressionRetriever(
+    base_compressor=compressor,
+    base_retriever=vector_store.as_retriever()
+)
+
+# Returns compressed, query-relevant excerpts
+docs = compression_retriever.get_relevant_documents(query)</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>📚 Parent Document Retrieval</h4>
+                    <p>Retrieve small chunks but return full parent documents:</p>
+                    <div class="code-block small">
+                        <pre><code>from langchain.retrievers import ParentDocumentRetriever
+from langchain.storage import InMemoryStore
+
+# Store for parent documents
+docstore = InMemoryStore()
+
+retriever = ParentDocumentRetriever(
+    vectorstore=vector_store,
+    docstore=docstore,
+    child_splitter=RecursiveCharacterTextSplitter(chunk_size=200),
+    parent_splitter=RecursiveCharacterTextSplitter(chunk_size=2000),
+)</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Chunk Documents Thoughtfully</h4>
+                    <p>
+                        Chunk size affects retrieval quality. Too small loses context; too large 
+                        wastes tokens. Aim for semantically coherent chunks (300-500 tokens typical).
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Include Metadata</h4>
+                    <p>
+                        Store source, date, category, and other metadata with documents. 
+                        This enables filtering and helps the model cite sources.
+                    </p>
+                    <div class="code-block small">
+                        <pre><code>doc = Document(
+    page_content="...",
+    metadata={
+        "source": "company_policies.pdf",
+        "page": 12,
+        "category": "hr",
+        "last_updated": "2024-01-15"
+    }
+)</code></pre>
+                    </div>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Set Relevance Thresholds</h4>
+                    <p>
+                        Don't inject irrelevant documents just because they're the "top k". 
+                        Filter by similarity score to avoid adding noise.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Format Context Clearly</h4>
+                    <p>
+                        Use clear delimiters and headers so the model knows what's 
+                        retrieved context vs. instructions:
+                    </p>
+                    <div class="code-block small">
+                        <pre><code>context = """
+[RETRIEVED DOCUMENTS]
+---
+Document 1 (Source: policies.pdf, Page 5):
+{content}
+---
+Document 2 (Source: faq.md):
+{content}
+[END DOCUMENTS]
+
+Answer based on the above documents. Cite sources."""</code></pre>
+                    </div>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Watch Token Budgets</h4>
+                    <p>
+                        Retrieved documents can quickly consume your context window. 
+                        Always account for RAG context in your token budgeting.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Handle "No Results" Gracefully</h4>
+                    <p>
+                        When retrieval returns nothing relevant, tell the model explicitly. 
+                        Don't inject empty context or let the model assume.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="dynamic-prompts.html" class="related-link">
+                        <span class="related-icon">📋</span>
+                        <div>
+                            <strong>Dynamic Prompts</strong>
+                            <p>Combine RAG with dynamic prompts</p>
+                        </div>
+                    </a>
+                    <a href="semantic-memory.html" class="related-link">
+                        <span class="related-icon">🧠</span>
+                        <div>
+                            <strong>Semantic Memory</strong>
+                            <p>Long-term semantic storage</p>
+                        </div>
+                    </a>
+                    <a href="token-budgeting.html" class="related-link">
+                        <span class="related-icon">📊</span>
+                        <div>
+                            <strong>Token Budgeting</strong>
+                            <p>Manage RAG context size</p>
+                        </div>
+                    </a>
+                    <a href="priority-filtering.html" class="related-link">
+                        <span class="related-icon">🎯</span>
+                        <div>
+                            <strong>Priority Filtering</strong>
+                            <p>Rank and filter retrieved docs</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+    <link rel="stylesheet" href="technique-styles.css">
+</body>
+</html>

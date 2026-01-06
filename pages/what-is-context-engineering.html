@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What is Context Engineering? - Context.Guru</title>
+    <meta name="description" content="Learn what context engineering is and why it's the key to building AI agents that actually work.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="what-is-context-engineering.html" class="active">What is Context Engineering?</a></li>
+                <li><a href="catalog.html">Technique Catalog</a></li>
+                <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <span>/</span>
+                <span>What is Context Engineering?</span>
+            </nav>
+            <h1>What is Context Engineering?</h1>
+            <p class="hero-subtitle">The discipline of designing and building dynamic systems that provide the right information and tools in the right format so that an LLM can accomplish a task.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <section>
+            <h2>The Real Reason Agents Fail</h2>
+            <p>
+                When an AI agent fails to complete a task, developers often blame the LLM itself. 
+                "The model isn't smart enough," they say. But in most cases, this diagnosis is wrong.
+            </p>
+            <p>
+                <strong>The real culprit is almost always context.</strong> The agent failed because it didn't have 
+                the right information at the right time. It was missing crucial context, had outdated data, 
+                or was drowning in irrelevant details that obscured what really mattered.
+            </p>
+            
+            <div class="info-box tip">
+                <div class="info-box-title">💡 Key Insight</div>
+                <p>
+                    Context engineering is to AI agents what software architecture is to applications. 
+                    You can have the most powerful LLM in the world, but without proper context engineering, 
+                    it will still fail at complex tasks.
+                </p>
+            </div>
+        </section>
+
+        <section>
+            <h2>Definition</h2>
+            <p>
+                <strong>Context Engineering</strong> is the art and science of providing all the information 
+                and tools an LLM needs to accomplish a task — in the right format, at the right time, 
+                within the constraints of the context window.
+            </p>
+            <p>
+                It encompasses everything from crafting dynamic prompts to managing conversation history, 
+                from retrieving relevant knowledge to deciding which tools should be available at each step 
+                of an agent's execution.
+            </p>
+        </section>
+
+        <section>
+            <h2>The Agent Loop</h2>
+            <p>
+                To understand context engineering, you first need to understand how agents work. 
+                At their core, all AI agents follow a simple loop:
+            </p>
+            
+            <div class="agent-loop-visual">
+                <div class="loop-diagram-large">
+                    <div class="loop-phase">
+                        <div class="phase-number">1</div>
+                        <div class="phase-content">
+                            <h4>🤖 Model Call</h4>
+                            <p>The LLM receives context and generates a response, potentially including tool calls.</p>
+                        </div>
+                    </div>
+                    <div class="loop-connector">↓</div>
+                    <div class="loop-phase">
+                        <div class="phase-number">2</div>
+                        <div class="phase-content">
+                            <h4>🔧 Tool Execution</h4>
+                            <p>Tools are executed based on the model's instructions, producing new results.</p>
+                        </div>
+                    </div>
+                    <div class="loop-connector">↓</div>
+                    <div class="loop-phase">
+                        <div class="phase-number">3</div>
+                        <div class="phase-content">
+                            <h4>🔄 Context Update</h4>
+                            <p>Results are added to context, and the loop continues until the task is complete.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p>
+                Context engineering is about <strong>controlling what happens at each step of this loop</strong>. 
+                What information goes into the model call? What can tools access and modify? 
+                How does context transform between iterations?
+            </p>
+        </section>
+
+        <section>
+            <h2>Three Types of Context Control</h2>
+            <p>
+                Context can be controlled at three distinct points in the agent loop. 
+                Mastering all three is essential for building robust agents.
+            </p>
+
+            <div class="context-types-grid">
+                <div class="context-type-card model">
+                    <h3>💭 Model Context</h3>
+                    <span class="badge transient">Transient</span>
+                    <p>
+                        What goes into each individual model call. This is the most direct form of context 
+                        control and includes:
+                    </p>
+                    <ul>
+                        <li><strong>System prompts</strong> — Instructions that guide the model's behavior</li>
+                        <li><strong>Message history</strong> — The conversation so far</li>
+                        <li><strong>Tool definitions</strong> — What tools are available and how to use them</li>
+                        <li><strong>Response format</strong> — How the model should structure its output</li>
+                    </ul>
+                    <p class="note">
+                        Model context is <em>transient</em> — it's assembled fresh for each model call 
+                        and doesn't persist between calls.
+                    </p>
+                </div>
+
+                <div class="context-type-card tool">
+                    <h3>🔧 Tool Context</h3>
+                    <span class="badge persistent">Persistent</span>
+                    <p>
+                        What tools can access and produce. Tools are the agent's interface with the world, 
+                        and they need context too:
+                    </p>
+                    <ul>
+                        <li><strong>State reads</strong> — Accessing conversation state and working memory</li>
+                        <li><strong>State writes</strong> — Saving results for future reference</li>
+                        <li><strong>Store access</strong> — Reading from long-term memory</li>
+                        <li><strong>Runtime context</strong> — API keys, user info, environment data</li>
+                    </ul>
+                    <p class="note">
+                        Tool context is <em>persistent</em> — tools can read and write data that 
+                        outlives individual model calls.
+                    </p>
+                </div>
+
+                <div class="context-type-card lifecycle">
+                    <h3>🔄 Life-cycle Context</h3>
+                    <span class="badge persistent">Persistent</span>
+                    <p>
+                        What happens between model and tool calls. This is where you intercept and 
+                        transform context as it flows through the agent:
+                    </p>
+                    <ul>
+                        <li><strong>Pre-model hooks</strong> — Modify context before model calls</li>
+                        <li><strong>Post-model hooks</strong> — Process and filter model outputs</li>
+                        <li><strong>State transformations</strong> — Update state between steps</li>
+                        <li><strong>Interrupts</strong> — Pause execution for human input or approval</li>
+                    </ul>
+                    <p class="note">
+                        Life-cycle context enables <em>middleware patterns</em> — inserting logic 
+                        at key points in the agent's execution.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Data Sources</h2>
+            <p>
+                Context has to come from somewhere. There are three primary sources of data 
+                that feed into context engineering:
+            </p>
+
+            <h3>⚡ Runtime Context (Ephemeral)</h3>
+            <p>
+                Information that's specific to the current request or session. This includes 
+                user authentication data, API keys, environment configuration, and request-specific 
+                parameters. Runtime context is passed in when the agent is invoked and doesn't persist.
+            </p>
+
+            <h3>📝 State (Short-term Memory)</h3>
+            <p>
+                Conversation-scoped data that accumulates during an agent's execution. This includes 
+                the message history, intermediate results, scratch pads for working memory, and 
+                any data the agent needs to remember within a single conversation. State typically 
+                persists for the duration of a conversation thread.
+            </p>
+
+            <h3>🗄️ Store (Long-term Memory)</h3>
+            <p>
+                Persistent data that survives across conversations. This includes user preferences, 
+                learned behaviors, knowledge bases, and semantic memory. Store data is typically 
+                backed by a database and can be retrieved when needed.
+            </p>
+
+            <div class="info-box warning">
+                <div class="info-box-title">⚠️ Important</div>
+                <p>
+                    One of the most common mistakes in context engineering is confusing these data sources. 
+                    Putting ephemeral data in long-term storage (data pollution) or treating persistent 
+                    preferences as ephemeral (lost context) both lead to broken agents.
+                </p>
+            </div>
+        </section>
+
+        <section>
+            <h2>Why Context Engineering Matters</h2>
+            <p>
+                As LLMs become more capable, the bottleneck shifts from model intelligence to 
+                context quality. Here's why context engineering is becoming the critical skill 
+                for AI developers:
+            </p>
+
+            <ul>
+                <li>
+                    <strong>Context windows are finite</strong> — Even with 128K+ token windows, 
+                    you can't fit everything. You must be strategic about what goes in.
+                </li>
+                <li>
+                    <strong>Attention is uneven</strong> — Models pay more attention to some parts 
+                    of the context than others. Placement and structure matter.
+                </li>
+                <li>
+                    <strong>Garbage in, garbage out</strong> — Irrelevant or contradictory context 
+                    confuses the model and degrades output quality.
+                </li>
+                <li>
+                    <strong>Tools need context too</strong> — It's not just about what the model sees. 
+                    Tools must have access to the right information to function correctly.
+                </li>
+                <li>
+                    <strong>Agents are dynamic</strong> — Unlike single prompts, agents evolve over 
+                    multiple steps. Context must be managed across the entire execution lifecycle.
+                </li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Getting Started</h2>
+            <p>
+                Ready to master context engineering? Here's where to go next:
+            </p>
+
+            <div class="next-steps">
+                <a href="model-context.html" class="next-step-card">
+                    <span class="step-icon">💭</span>
+                    <div>
+                        <h4>Model Context Deep Dive</h4>
+                        <p>Learn techniques for crafting effective model context</p>
+                    </div>
+                    <span class="arrow">→</span>
+                </a>
+                <a href="catalog.html" class="next-step-card">
+                    <span class="step-icon">📚</span>
+                    <div>
+                        <h4>Technique Catalog</h4>
+                        <p>Browse 22 battle-tested context engineering techniques</p>
+                    </div>
+                    <span class="arrow">→</span>
+                </a>
+                <a href="anti-patterns.html" class="next-step-card">
+                    <span class="step-icon">🚫</span>
+                    <div>
+                        <h4>Anti-Patterns</h4>
+                        <p>Learn what NOT to do and why agents fail</p>
+                    </div>
+                    <span class="arrow">→</span>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="catalog.html">Technique Catalog</a></li>
+                        <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="model-context.html">Model Context</a></li>
+                        <li><a href="tool-context.html">Tool Context</a></li>
+                        <li><a href="lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../js/main.js"></script>
+    
+    <style>
+        .agent-loop-visual {
+            margin: var(--spacing-xl) 0;
+        }
+        
+        .loop-diagram-large {
+            background: var(--bg-card);
+            border-radius: var(--radius-xl);
+            padding: var(--spacing-xl);
+            border: 1px solid var(--border);
+        }
+        
+        .loop-phase {
+            display: flex;
+            gap: var(--spacing-lg);
+            align-items: flex-start;
+            padding: var(--spacing-lg);
+            background: var(--bg-dark);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+        }
+        
+        .phase-number {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        
+        .phase-content h4 {
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .phase-content p {
+            margin-bottom: 0;
+            color: var(--text-secondary);
+        }
+        
+        .loop-connector {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            padding: var(--spacing-sm) 0;
+        }
+        
+        .context-types-grid {
+            display: grid;
+            gap: var(--spacing-xl);
+            margin: var(--spacing-xl) 0;
+        }
+        
+        .context-type-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            border: 2px solid var(--border);
+        }
+        
+        .context-type-card.model {
+            border-color: var(--model-context);
+        }
+        
+        .context-type-card.tool {
+            border-color: var(--tool-context);
+        }
+        
+        .context-type-card.lifecycle {
+            border-color: var(--lifecycle-context);
+        }
+        
+        .context-type-card h3 {
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .badge {
+            display: inline-block;
+            font-size: 0.6875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: var(--spacing-xs) var(--spacing-sm);
+            border-radius: var(--radius-sm);
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .badge.transient {
+            background: var(--model-context);
+            color: white;
+        }
+        
+        .badge.persistent {
+            background: var(--tool-context);
+            color: white;
+        }
+        
+        .context-type-card ul {
+            margin: var(--spacing-md) 0;
+            padding-left: var(--spacing-lg);
+        }
+        
+        .context-type-card li {
+            margin-bottom: var(--spacing-sm);
+            color: var(--text-secondary);
+        }
+        
+        .context-type-card .note {
+            font-size: 0.875rem;
+            font-style: italic;
+            color: var(--text-secondary);
+            margin-bottom: 0;
+            padding-top: var(--spacing-md);
+            border-top: 1px solid var(--border);
+        }
+        
+        .next-steps {
+            display: grid;
+            gap: var(--spacing-md);
+            margin-top: var(--spacing-xl);
+        }
+        
+        .next-step-card {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-lg);
+            padding: var(--spacing-lg);
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            transition: all var(--transition-fast);
+        }
+        
+        .next-step-card:hover {
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+        
+        .next-step-card .step-icon {
+            font-size: 2rem;
+        }
+        
+        .next-step-card h4 {
+            margin-bottom: var(--spacing-xs);
+            color: var(--text-primary);
+        }
+        
+        .next-step-card p {
+            margin-bottom: 0;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+        
+        .next-step-card .arrow {
+            margin-left: auto;
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+    </style>
+</body>
+</html>

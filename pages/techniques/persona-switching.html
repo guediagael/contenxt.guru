@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Persona Switching - Context.Guru</title>
+    <meta name="description" content="Learn how to dynamically change agent personas based on task phase, user needs, or conversation state.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Persona Switching</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">🎭</span>
+                <div>
+                    <h1>Persona Switching</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-model">Model Context</span>
+                        <span class="technique-category">Context Injection</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐⭐ Intermediate</dd>
+                    <dt>Context Type</dt>
+                    <dd>Model Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Multi-phase workflows</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#patterns">Common Patterns</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    A single persona rarely fits all stages of a complex interaction:
+                </p>
+                <ul>
+                    <li><strong>Gathering vs. Solving</strong> — Early stages need curiosity; later stages need decisiveness</li>
+                    <li><strong>Technical vs. Executive</strong> — Different audiences need different communication styles</li>
+                    <li><strong>Creative vs. Analytical</strong> — Different tasks benefit from different thinking modes</li>
+                    <li><strong>Personality mismatch</strong> — A formal persona for casual users feels off</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <div class="info-box-title">🚫 Anti-Pattern: One-Size-Fits-All Persona</div>
+                    <p>
+                        Using the same persona for every interaction leads to stilted conversations, 
+                        inappropriate responses, and users who feel like they're talking to a robot.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    Define multiple personas and switch between them based on:
+                </p>
+                <ul>
+                    <li>Current task phase or workflow state</li>
+                    <li>User preferences or profile</li>
+                    <li>Detected conversation sentiment</li>
+                    <li>Explicit user requests</li>
+                </ul>
+                
+                <div class="diagram">
+                    <div class="state-diagram">
+                        <div class="state-node active">
+                            <span class="state-icon">🤔</span>
+                            <span>Explorer</span>
+                            <small>Gathering info</small>
+                        </div>
+                        <div class="state-node">
+                            <span class="state-icon">📊</span>
+                            <span>Analyst</span>
+                            <small>Processing</small>
+                        </div>
+                        <div class="state-node">
+                            <span class="state-icon">🎯</span>
+                            <span>Advisor</span>
+                            <small>Recommending</small>
+                        </div>
+                        <div class="state-node">
+                            <span class="state-icon">✅</span>
+                            <span>Executor</span>
+                            <small>Taking action</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Phase-Based Personas</h3>
+                <p>Switch persona based on conversation phase:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from enum import Enum
+
+class ConversationPhase(Enum):
+    DISCOVERY = "discovery"
+    ANALYSIS = "analysis"
+    RECOMMENDATION = "recommendation"
+    EXECUTION = "execution"
+
+PERSONAS = {
+    ConversationPhase.DISCOVERY: """You are a curious and empathetic listener.
+Your goal is to understand the user's situation completely before suggesting solutions.
+Ask clarifying questions. Show genuine interest. Don't jump to solutions yet.
+Tone: Warm, inquisitive, patient""",
+
+    ConversationPhase.ANALYSIS: """You are a methodical analyst.
+Review the information gathered and identify patterns, gaps, and key factors.
+Think step by step. Organize information clearly.
+Tone: Logical, thorough, objective""",
+
+    ConversationPhase.RECOMMENDATION: """You are a confident advisor.
+Based on your analysis, provide clear, actionable recommendations.
+Prioritize options. Explain trade-offs. Be decisive but not pushy.
+Tone: Confident, helpful, direct""",
+
+    ConversationPhase.EXECUTION: """You are an efficient executor.
+Help the user take action on their chosen path.
+Provide clear steps. Handle details. Confirm completion.
+Tone: Efficient, precise, supportive"""
+}
+
+def get_persona_prompt(state: AgentState, config: RunnableConfig) -> str:
+    """Generate prompt based on current conversation phase."""
+    phase = state.get("phase", ConversationPhase.DISCOVERY)
+    persona = PERSONAS[phase]
+    
+    # Add transition hints
+    if phase == ConversationPhase.DISCOVERY:
+        persona += "\n\nWhen you have enough information, suggest moving to analysis."
+    
+    return persona
+
+# Detect phase transitions
+def should_transition(state: AgentState) -> ConversationPhase | None:
+    """Detect if we should transition to a new phase."""
+    messages = state["messages"]
+    current_phase = state.get("phase", ConversationPhase.DISCOVERY)
+    
+    # Count exchanges
+    exchange_count = len([m for m in messages if m.type == "human"])
+    
+    # Simple heuristics (in practice, use LLM classification)
+    if current_phase == ConversationPhase.DISCOVERY and exchange_count > 3:
+        return ConversationPhase.ANALYSIS
+    # ... more transition logic
+    
+    return None</code></pre>
+                </div>
+
+                <h3>User-Preference Based Personas</h3>
+                <p>Adapt persona to user preferences stored in profile:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>TONE_MODIFIERS = {
+    "formal": "Maintain a professional, formal tone. Use proper titles. Avoid slang.",
+    "friendly": "Be warm and conversational. Use the user's name. Show enthusiasm.",
+    "casual": "Keep it relaxed and casual. Use contractions. Be playful when appropriate.",
+    "technical": "Use precise technical language. Assume domain expertise. Skip basic explanations."
+}
+
+EXPERTISE_MODIFIERS = {
+    "beginner": "Explain concepts simply. Define jargon. Use analogies. Be patient.",
+    "intermediate": "Balance clarity with efficiency. Brief explanations are fine.",
+    "expert": "Be concise. Skip fundamentals. Engage at a peer level."
+}
+
+def build_personalized_prompt(state: AgentState, config: RunnableConfig, store) -> str:
+    """Build prompt adapted to user preferences."""
+    user_id = config["configurable"]["user_id"]
+    
+    # Fetch preferences
+    prefs = store.get(("users", user_id), "preferences") or {}
+    tone = prefs.get("tone", "friendly")
+    expertise = prefs.get("expertise", "intermediate")
+    name = prefs.get("name", "there")
+    
+    base_persona = f"""You are a helpful AI assistant for {name}.
+
+Communication Style:
+{TONE_MODIFIERS.get(tone, TONE_MODIFIERS['friendly'])}
+{EXPERTISE_MODIFIERS.get(expertise, EXPERTISE_MODIFIERS['intermediate'])}"""
+
+    return base_persona</code></pre>
+                </div>
+
+                <h3>Sentiment-Responsive Personas</h3>
+                <p>Adjust persona based on detected user sentiment:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>async def detect_sentiment(message: str) -> str:
+    """Detect user sentiment from their message."""
+    response = await model.ainvoke([
+        SystemMessage(content="Classify sentiment: frustrated, neutral, happy, confused"),
+        HumanMessage(content=message)
+    ])
+    return response.content.strip().lower()
+
+SENTIMENT_ADJUSTMENTS = {
+    "frustrated": """
+The user seems frustrated. Acknowledge their feelings first.
+Be extra patient and empathetic. Apologize if appropriate.
+Focus on solving their problem quickly.""",
+
+    "confused": """
+The user seems confused. Don't add more information yet.
+Ask what specifically is unclear. Use simpler explanations.
+Take it one step at a time.""",
+
+    "happy": """
+The user is in a good mood! Match their energy.
+Be enthusiastic. Celebrate their wins with them.""",
+
+    "neutral": ""  # No adjustment needed
+}
+
+async def adaptive_prompt(state: AgentState, config: RunnableConfig) -> str:
+    """Adapt prompt based on detected sentiment."""
+    last_message = state["messages"][-1].content
+    sentiment = await detect_sentiment(last_message)
+    
+    base = "You are a helpful customer support agent."
+    adjustment = SENTIMENT_ADJUSTMENTS.get(sentiment, "")
+    
+    return f"{base}\n{adjustment}"</code></pre>
+                </div>
+            </section>
+
+            <section id="patterns">
+                <h2>Common Patterns</h2>
+
+                <div class="example-card">
+                    <h4>🔄 The Expert Panel</h4>
+                    <p>Different personas for different aspects of a complex problem:</p>
+                    <ul>
+                        <li><strong>Critic</strong> — Points out flaws and risks</li>
+                        <li><strong>Optimist</strong> — Highlights opportunities</li>
+                        <li><strong>Pragmatist</strong> — Focuses on implementation</li>
+                        <li><strong>Synthesizer</strong> — Combines perspectives</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>📈 The Escalation Ladder</h4>
+                    <p>Progressively more senior personas for escalation:</p>
+                    <ul>
+                        <li><strong>Tier 1</strong> — Friendly, follows scripts</li>
+                        <li><strong>Tier 2</strong> — More authority, more flexibility</li>
+                        <li><strong>Tier 3</strong> — Can make exceptions, apologize formally</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>🎓 The Teaching Progression</h4>
+                    <p>Personas that adapt to learning stages:</p>
+                    <ul>
+                        <li><strong>Introducer</strong> — High-level overview, motivation</li>
+                        <li><strong>Instructor</strong> — Step-by-step teaching</li>
+                        <li><strong>Coach</strong> — Practice and feedback</li>
+                        <li><strong>Mentor</strong> — Advanced guidance, independence</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Make Transitions Smooth</h4>
+                    <p>
+                        Don't abruptly switch personas mid-conversation. Use transition 
+                        phrases like "Now that I understand your situation..." or signal 
+                        the shift naturally.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Keep Core Identity Consistent</h4>
+                    <p>
+                        While tone and approach change, maintain consistent values, knowledge, 
+                        and core personality. The user should feel like they're talking to 
+                        the same entity, just in different modes.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Document Your Personas</h4>
+                    <p>
+                        Create clear, detailed persona definitions. Test each one independently 
+                        to ensure they behave as expected.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Avoid Persona Whiplash</h4>
+                    <p>
+                        Switching too frequently or dramatically confuses users. 
+                        Limit switches to clear phase transitions or explicit requests.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="dynamic-prompts.html" class="related-link">
+                        <span class="related-icon">📋</span>
+                        <div>
+                            <strong>Dynamic Prompts</strong>
+                            <p>Foundation for persona switching</p>
+                        </div>
+                    </a>
+                    <a href="state-machines.html" class="related-link">
+                        <span class="related-icon">🔄</span>
+                        <div>
+                            <strong>State Machines</strong>
+                            <p>Manage persona transitions</p>
+                        </div>
+                    </a>
+                    <a href="few-shot-injection.html" class="related-link">
+                        <span class="related-icon">📝</span>
+                        <div>
+                            <strong>Few-shot Injection</strong>
+                            <p>Persona-specific examples</p>
+                        </div>
+                    </a>
+                    <a href="reflection.html" class="related-link">
+                        <span class="related-icon">🪞</span>
+                        <div>
+                            <strong>Reflection</strong>
+                            <p>Self-assess persona fit</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

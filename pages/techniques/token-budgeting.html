@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Token Budgeting - Context.Guru</title>
+    <meta name="description" content="Learn how to allocate and enforce token budgets for different context components.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Token Budgeting</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">📊</span>
+                <div>
+                    <h1>Token Budgeting</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge advanced">Advanced</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                        <span class="technique-category">Context Management</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐⭐⭐ Advanced</dd>
+                    <dt>Context Type</dt>
+                    <dd>Life-cycle Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Complex context assembly</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#allocation">Allocation Strategies</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    When assembling context from multiple sources, it's easy to exceed limits:
+                </p>
+                <ul>
+                    <li><strong>Unpredictable sizes</strong> — RAG results, tool outputs, and history vary in length</li>
+                    <li><strong>Competing demands</strong> — Multiple components all want context space</li>
+                    <li><strong>Cost surprises</strong> — Large contexts lead to unexpected bills</li>
+                    <li><strong>One component dominates</strong> — A verbose tool output crowds out everything else</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <div class="info-box-title">🚫 Anti-Pattern: First-Come-First-Served</div>
+                    <p>
+                        Adding context components without budgets means the first thing you add 
+                        gets all the space, and later (potentially more important) context gets truncated.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Token Budgeting</strong> allocates specific token limits to each context 
+                    component. Each source must fit within its budget, ensuring balanced, predictable 
+                    context assembly.
+                </p>
+                
+                <div class="diagram">
+                    <div class="state-diagram">
+                        <div class="state-node">
+                            <span class="state-icon">📋</span>
+                            <span>System</span>
+                            <small>500 tokens</small>
+                        </div>
+                        <div class="state-node">
+                            <span class="state-icon">🔍</span>
+                            <span>RAG</span>
+                            <small>2000 tokens</small>
+                        </div>
+                        <div class="state-node">
+                            <span class="state-icon">💬</span>
+                            <span>History</span>
+                            <small>3000 tokens</small>
+                        </div>
+                        <div class="state-node">
+                            <span class="state-icon">🔧</span>
+                            <span>Tools</span>
+                            <small>1500 tokens</small>
+                        </div>
+                        <div class="state-node">
+                            <span class="state-icon">💭</span>
+                            <span>Response</span>
+                            <small>1000 tokens</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Budget Configuration</h3>
+                <p>Define budgets for each context component:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from dataclasses import dataclass
+from typing import Optional
+
+@dataclass
+class TokenBudget:
+    """Token budget configuration."""
+    total: int = 8000  # Total context window
+    
+    # Fixed allocations
+    system_prompt: int = 500
+    tool_definitions: int = 1000
+    response_reserve: int = 1500
+    
+    # Dynamic allocations (percentages of remaining)
+    rag_percentage: float = 0.4
+    history_percentage: float = 0.4
+    scratch_pad_percentage: float = 0.2
+    
+    @property
+    def available_for_dynamic(self) -> int:
+        """Tokens available after fixed allocations."""
+        fixed = self.system_prompt + self.tool_definitions + self.response_reserve
+        return self.total - fixed
+    
+    @property
+    def rag_budget(self) -> int:
+        return int(self.available_for_dynamic * self.rag_percentage)
+    
+    @property
+    def history_budget(self) -> int:
+        return int(self.available_for_dynamic * self.history_percentage)
+    
+    @property
+    def scratch_pad_budget(self) -> int:
+        return int(self.available_for_dynamic * self.scratch_pad_percentage)
+
+# Usage
+budget = TokenBudget(total=8000)
+print(f"RAG budget: {budget.rag_budget}")  # ~2000 tokens
+print(f"History budget: {budget.history_budget}")  # ~2000 tokens</code></pre>
+                </div>
+
+                <h3>Budget-Aware Context Assembly</h3>
+                <p>Assemble context respecting each budget:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>import tiktoken
+
+def count_tokens(text: str, model: str = "gpt-4") -> int:
+    """Count tokens in text."""
+    encoding = tiktoken.encoding_for_model(model)
+    return len(encoding.encode(text))
+
+def truncate_to_budget(text: str, budget: int, model: str = "gpt-4") -> str:
+    """Truncate text to fit within token budget."""
+    encoding = tiktoken.encoding_for_model(model)
+    tokens = encoding.encode(text)
+    
+    if len(tokens) <= budget:
+        return text
+    
+    truncated_tokens = tokens[:budget - 10]  # Leave room for "..."
+    return encoding.decode(truncated_tokens) + "\n[truncated...]"
+
+class ContextAssembler:
+    """Assemble context respecting token budgets."""
+    
+    def __init__(self, budget: TokenBudget):
+        self.budget = budget
+        self.components = {}
+        self.used_tokens = {}
+    
+    def add_system_prompt(self, prompt: str) -> str:
+        """Add system prompt within budget."""
+        truncated = truncate_to_budget(prompt, self.budget.system_prompt)
+        self.components["system"] = truncated
+        self.used_tokens["system"] = count_tokens(truncated)
+        return truncated
+    
+    def add_rag_context(self, documents: list[str]) -> list[str]:
+        """Add RAG documents within budget."""
+        budget = self.budget.rag_budget
+        selected = []
+        used = 0
+        
+        for doc in documents:
+            doc_tokens = count_tokens(doc)
+            if used + doc_tokens <= budget:
+                selected.append(doc)
+                used += doc_tokens
+            else:
+                # Try to fit a truncated version
+                remaining = budget - used
+                if remaining > 100:  # Worth including partial
+                    truncated = truncate_to_budget(doc, remaining)
+                    selected.append(truncated)
+                    used += count_tokens(truncated)
+                break
+        
+        self.components["rag"] = selected
+        self.used_tokens["rag"] = used
+        return selected
+    
+    def add_message_history(self, messages: list) -> list:
+        """Add message history within budget."""
+        from langchain_core.messages import trim_messages
+        
+        trimmed = trim_messages(
+            messages,
+            max_tokens=self.budget.history_budget,
+            token_counter=count_tokens,
+            strategy="last",
+            include_system=False  # System handled separately
+        )
+        
+        self.components["history"] = trimmed
+        self.used_tokens["history"] = sum(count_tokens(m.content) for m in trimmed)
+        return trimmed
+    
+    def get_budget_report(self) -> dict:
+        """Get a report of budget usage."""
+        return {
+            "total_budget": self.budget.total,
+            "used_by_component": self.used_tokens,
+            "total_used": sum(self.used_tokens.values()),
+            "remaining": self.budget.total - sum(self.used_tokens.values())
+        }
+
+# Usage
+assembler = ContextAssembler(TokenBudget(total=8000))
+assembler.add_system_prompt(system_prompt)
+assembler.add_rag_context(retrieved_docs)
+assembler.add_message_history(messages)
+print(assembler.get_budget_report())</code></pre>
+                </div>
+
+                <h3>Dynamic Budget Reallocation</h3>
+                <p>Redistribute unused budget to components that need more:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>class DynamicBudgetAllocator:
+    """Reallocate unused budget dynamically."""
+    
+    def __init__(self, total: int, reserve: int = 1500):
+        self.total = total
+        self.reserve = reserve
+        self.available = total - reserve
+        self.allocations = {}
+    
+    def allocate(self, component: str, requested: int, priority: int = 1) -> int:
+        """Request budget allocation for a component."""
+        granted = min(requested, self.available)
+        self.allocations[component] = {
+            "granted": granted,
+            "requested": requested,
+            "priority": priority
+        }
+        self.available -= granted
+        return granted
+    
+    def release(self, component: str, unused: int):
+        """Release unused budget back to the pool."""
+        if component in self.allocations:
+            self.allocations[component]["used"] = (
+                self.allocations[component]["granted"] - unused
+            )
+            self.available += unused
+    
+    def reallocate(self) -> dict:
+        """Redistribute available budget by priority."""
+        # Sort by priority (higher = more important)
+        needy = sorted(
+            [(k, v) for k, v in self.allocations.items() 
+             if v["requested"] > v["granted"]],
+            key=lambda x: x[1]["priority"],
+            reverse=True
+        )
+        
+        for component, alloc in needy:
+            shortfall = alloc["requested"] - alloc["granted"]
+            extra = min(shortfall, self.available)
+            if extra > 0:
+                alloc["granted"] += extra
+                self.available -= extra
+        
+        return self.allocations
+
+# Usage
+allocator = DynamicBudgetAllocator(total=8000)
+rag_budget = allocator.allocate("rag", 3000, priority=2)
+history_budget = allocator.allocate("history", 2000, priority=1)
+
+# After filling RAG (only used 1500)
+allocator.release("rag", 1500)
+
+# Reallocate unused to history
+final = allocator.reallocate()
+# History now has extra budget</code></pre>
+                </div>
+            </section>
+
+            <section id="allocation">
+                <h2>Allocation Strategies</h2>
+
+                <div class="example-card">
+                    <h4>📊 Fixed Allocation</h4>
+                    <p>Assign fixed budgets to each component:</p>
+                    <ul>
+                        <li><strong>Pros:</strong> Predictable, simple</li>
+                        <li><strong>Cons:</strong> Wastes budget when components are small</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>📈 Percentage-Based</h4>
+                    <p>Allocate as percentages of available space:</p>
+                    <ul>
+                        <li><strong>Pros:</strong> Scales with model context window</li>
+                        <li><strong>Cons:</strong> Still may waste if some sources are small</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>🔄 Priority-Based Waterfall</h4>
+                    <p>Fill in priority order, each gets what's left:</p>
+                    <ul>
+                        <li><strong>Pros:</strong> Important components always get enough</li>
+                        <li><strong>Cons:</strong> Low-priority items may get nothing</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>⚡ Dynamic Reallocation</h4>
+                    <p>Allocate, measure, reallocate unused:</p>
+                    <ul>
+                        <li><strong>Pros:</strong> Maximizes context utilization</li>
+                        <li><strong>Cons:</strong> More complex, two-pass assembly</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Always Reserve for Response</h4>
+                    <p>
+                        Never use 100% of context for input. Reserve at least 1000-2000 tokens 
+                        for the model's response.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Budget for Overhead</h4>
+                    <p>
+                        Tool definitions, special tokens, and formatting add overhead. 
+                        Account for these in your budget.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Monitor Budget Usage</h4>
+                    <p>
+                        Log actual token usage vs. budget. This helps you tune allocations 
+                        based on real-world patterns.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Set Minimum Guarantees</h4>
+                    <p>
+                        Ensure each critical component gets at least a minimum allocation, 
+                        even if others are competing for space.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Different Models = Different Budgets</h4>
+                    <p>
+                        If you support multiple models (GPT-4, Claude, etc.), maintain 
+                        separate budget configurations for each context window size.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="message-trimming.html" class="related-link">
+                        <span class="related-icon">✂️</span>
+                        <div>
+                            <strong>Message Trimming</strong>
+                            <p>Enforce history budget</p>
+                        </div>
+                    </a>
+                    <a href="priority-filtering.html" class="related-link">
+                        <span class="related-icon">🎯</span>
+                        <div>
+                            <strong>Priority Filtering</strong>
+                            <p>Fill budget with best content</p>
+                        </div>
+                    </a>
+                    <a href="summarization.html" class="related-link">
+                        <span class="related-icon">📝</span>
+                        <div>
+                            <strong>Summarization</strong>
+                            <p>Compress to fit budget</p>
+                        </div>
+                    </a>
+                    <a href="rag-retrieval.html" class="related-link">
+                        <span class="related-icon">🔍</span>
+                        <div>
+                            <strong>RAG Retrieval</strong>
+                            <p>Budget RAG context</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

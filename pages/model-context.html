@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Context - Context.Guru</title>
+    <meta name="description" content="Master model context: system prompts, message history, tool definitions, and response formats.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="catalog.html">Technique Catalog</a></li>
+                <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header model-context-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <span>/</span>
+                <span>Model Context</span>
+            </nav>
+            <h1>💭 Model Context</h1>
+            <p class="hero-subtitle">What goes into each model call — the transient context that shapes every response.</p>
+            <span class="context-badge transient">Transient Context</span>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <section>
+            <h2>Overview</h2>
+            <p>
+                Model context is the information that gets assembled and sent with each call to the LLM. 
+                Unlike tool context or life-cycle context, model context is <strong>transient</strong> — 
+                it's constructed fresh for every model invocation and doesn't persist between calls.
+            </p>
+            <p>
+                Think of model context as the "working set" of information the model needs to generate 
+                a response. It includes everything from high-level instructions to the specific question 
+                being asked.
+            </p>
+        </section>
+
+        <section>
+            <h2>Components of Model Context</h2>
+            
+            <div class="component-cards">
+                <div class="component-card">
+                    <div class="component-header">
+                        <span class="component-icon">📋</span>
+                        <h3>System Prompt</h3>
+                    </div>
+                    <p>
+                        The foundational instructions that define the agent's role, capabilities, 
+                        and constraints. This is typically the first message in the context.
+                    </p>
+                    <div class="component-includes">
+                        <h4>Typically Includes:</h4>
+                        <ul>
+                            <li>Agent persona and role definition</li>
+                            <li>Behavioral guidelines and constraints</li>
+                            <li>Output format specifications</li>
+                            <li>Safety rails and guardrails</li>
+                        </ul>
+                    </div>
+                    <div class="code-block">
+                        <pre><code>You are a helpful customer support agent for Acme Corp.
+
+Guidelines:
+- Be concise and professional
+- Never share internal pricing formulas
+- Escalate complaints about safety issues
+- Use the customer's name when possible
+
+Response format: Always end with a follow-up question.</code></pre>
+                    </div>
+                </div>
+
+                <div class="component-card">
+                    <div class="component-header">
+                        <span class="component-icon">💬</span>
+                        <h3>Message History</h3>
+                    </div>
+                    <p>
+                        The conversation so far — the sequence of user messages, assistant responses, 
+                        and tool interactions that provide context for the current turn.
+                    </p>
+                    <div class="component-includes">
+                        <h4>Considerations:</h4>
+                        <ul>
+                            <li>Older messages may need trimming or summarization</li>
+                            <li>Tool call results should be formatted clearly</li>
+                            <li>System messages can be injected mid-conversation</li>
+                            <li>Order matters for coherence</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="component-card">
+                    <div class="component-header">
+                        <span class="component-icon">🔧</span>
+                        <h3>Tool Definitions</h3>
+                    </div>
+                    <p>
+                        The schema definitions for tools the model can invoke. This tells the model 
+                        what actions are available and how to use them.
+                    </p>
+                    <div class="component-includes">
+                        <h4>Each Tool Definition Contains:</h4>
+                        <ul>
+                            <li>Function name and description</li>
+                            <li>Parameter schemas with types</li>
+                            <li>Required vs optional parameters</li>
+                            <li>Usage examples (sometimes)</li>
+                        </ul>
+                    </div>
+                    <div class="code-block">
+                        <pre><code>{
+  "name": "search_knowledge_base",
+  "description": "Search the company knowledge base for relevant articles",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "The search query"
+      },
+      "category": {
+        "type": "string",
+        "enum": ["billing", "technical", "general"],
+        "description": "Optional category filter"
+      }
+    },
+    "required": ["query"]
+  }
+}</code></pre>
+                    </div>
+                </div>
+
+                <div class="component-card">
+                    <div class="component-header">
+                        <span class="component-icon">📝</span>
+                        <h3>Response Format</h3>
+                    </div>
+                    <p>
+                        Instructions or schemas that constrain how the model should structure its output. 
+                        This can range from simple format hints to strict JSON schemas.
+                    </p>
+                    <div class="component-includes">
+                        <h4>Options Include:</h4>
+                        <ul>
+                            <li>Structured output (JSON mode)</li>
+                            <li>Markdown formatting guidelines</li>
+                            <li>Length constraints</li>
+                            <li>Required sections or fields</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Dynamic vs Static Context</h2>
+            <p>
+                The key insight of context engineering is that model context shouldn't be static. 
+                Different situations call for different context assemblies.
+            </p>
+
+            <div class="comparison-table">
+                <div class="comparison-column static">
+                    <h3>❌ Static Context</h3>
+                    <ul>
+                        <li>Same system prompt for all users</li>
+                        <li>Fixed tool set regardless of task</li>
+                        <li>No adaptation to conversation state</li>
+                        <li>Simple but inflexible</li>
+                    </ul>
+                </div>
+                <div class="comparison-column dynamic">
+                    <h3>✅ Dynamic Context</h3>
+                    <ul>
+                        <li>User-specific instructions injected</li>
+                        <li>Tools filtered by task phase</li>
+                        <li>Context assembled based on state</li>
+                        <li>Complex but powerful</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-label">Example: Dynamic System Prompt</div>
+                <pre><code>from langchain_core.runnables import RunnableConfig
+
+@dynamic_prompt
+def build_system_prompt(state: AgentState, config: RunnableConfig) -> str:
+    # Pull user preferences from store
+    user_id = config.get("configurable", {}).get("user_id")
+    prefs = store.get(("user_prefs", user_id))
+    
+    # Get current task phase from state
+    phase = state.get("current_phase", "general")
+    
+    # Build phase-specific instructions
+    phase_instructions = {
+        "gathering": "Focus on asking clarifying questions.",
+        "solving": "Provide detailed solutions with examples.",
+        "closing": "Summarize and ask for confirmation."
+    }
+    
+    return f"""You are a helpful assistant.
+
+User Preferences:
+- Communication style: {prefs.get('style', 'professional')}
+- Expertise level: {prefs.get('expertise', 'intermediate')}
+
+Current Phase: {phase}
+{phase_instructions.get(phase, '')}
+"""</code></pre>
+            </div>
+        </section>
+
+        <section>
+            <h2>Context Assembly Pattern</h2>
+            <p>
+                A common pattern for building model context involves multiple layers that get 
+                assembled just before each model call:
+            </p>
+
+            <div class="assembly-diagram">
+                <div class="assembly-layer">
+                    <span class="layer-number">1</span>
+                    <div class="layer-content">
+                        <h4>Base System Prompt</h4>
+                        <p>Static foundation with role and core guidelines</p>
+                    </div>
+                </div>
+                <div class="assembly-arrow">↓</div>
+                <div class="assembly-layer">
+                    <span class="layer-number">2</span>
+                    <div class="layer-content">
+                        <h4>Dynamic Injections</h4>
+                        <p>User prefs, current time, task-specific instructions</p>
+                    </div>
+                </div>
+                <div class="assembly-arrow">↓</div>
+                <div class="assembly-layer">
+                    <span class="layer-number">3</span>
+                    <div class="layer-content">
+                        <h4>Retrieved Context</h4>
+                        <p>RAG results, relevant memories, few-shot examples</p>
+                    </div>
+                </div>
+                <div class="assembly-arrow">↓</div>
+                <div class="assembly-layer">
+                    <span class="layer-number">4</span>
+                    <div class="layer-content">
+                        <h4>Conversation History</h4>
+                        <p>Trimmed/summarized message history</p>
+                    </div>
+                </div>
+                <div class="assembly-arrow">↓</div>
+                <div class="assembly-layer">
+                    <span class="layer-number">5</span>
+                    <div class="layer-content">
+                        <h4>Current Turn</h4>
+                        <p>The latest user message or tool result</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Best Practices</h2>
+            
+            <div class="info-box tip">
+                <div class="info-box-title">💡 Keep Instructions Front and Back</div>
+                <p>
+                    Due to the "lost in the middle" effect, place your most important instructions 
+                    at the beginning of the system prompt AND repeat key constraints near the end 
+                    or just before the user's question.
+                </p>
+            </div>
+
+            <div class="info-box tip">
+                <div class="info-box-title">💡 Use Clear Delimiters</div>
+                <p>
+                    When injecting multiple pieces of context, use clear headers and delimiters 
+                    (like XML tags or markdown sections) to help the model distinguish between 
+                    different types of information.
+                </p>
+            </div>
+
+            <div class="info-box tip">
+                <div class="info-box-title">💡 Test Context Size Impact</div>
+                <p>
+                    Monitor how context size affects response quality. More isn't always better — 
+                    find the sweet spot where the model has enough information without being overwhelmed.
+                </p>
+            </div>
+
+            <div class="info-box warning">
+                <div class="info-box-title">⚠️ Watch for Conflicts</div>
+                <p>
+                    When assembling context dynamically, be careful about conflicting instructions. 
+                    If your base prompt says "be concise" but a dynamic injection says "provide 
+                    detailed explanations," the model may behave unpredictably.
+                </p>
+            </div>
+        </section>
+
+        <section>
+            <h2>Related Techniques</h2>
+            <div class="related-links">
+                <a href="techniques/dynamic-prompts.html" class="related-card">
+                    <span class="related-icon">📋</span>
+                    <div>
+                        <h4>Dynamic Prompts</h4>
+                        <p>Generate system prompts based on runtime context</p>
+                    </div>
+                </a>
+                <a href="techniques/rag-retrieval.html" class="related-card">
+                    <span class="related-icon">🔍</span>
+                    <div>
+                        <h4>RAG Retrieval</h4>
+                        <p>Inject relevant documents into context</p>
+                    </div>
+                </a>
+                <a href="techniques/message-trimming.html" class="related-card">
+                    <span class="related-icon">✂️</span>
+                    <div>
+                        <h4>Message Trimming</h4>
+                        <p>Keep conversation history within limits</p>
+                    </div>
+                </a>
+                <a href="techniques/tool-selection.html" class="related-card">
+                    <span class="related-icon">🔧</span>
+                    <div>
+                        <h4>Dynamic Tool Selection</h4>
+                        <p>Change available tools based on state</p>
+                    </div>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="catalog.html">Technique Catalog</a></li>
+                        <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="model-context.html">Model Context</a></li>
+                        <li><a href="tool-context.html">Tool Context</a></li>
+                        <li><a href="lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../js/main.js"></script>
+    
+    <style>
+        .model-context-header {
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.1) 0%, var(--bg-dark) 100%);
+        }
+        
+        .context-badge {
+            display: inline-block;
+            margin-top: var(--spacing-md);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--radius-md);
+            background: var(--model-context);
+            color: white;
+        }
+        
+        .component-cards {
+            display: grid;
+            gap: var(--spacing-xl);
+            margin-top: var(--spacing-xl);
+        }
+        
+        .component-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            border: 1px solid var(--border);
+        }
+        
+        .component-header {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .component-icon {
+            font-size: 2rem;
+        }
+        
+        .component-header h3 {
+            margin-bottom: 0;
+        }
+        
+        .component-includes {
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            margin: var(--spacing-md) 0;
+        }
+        
+        .component-includes h4 {
+            font-size: 0.875rem;
+            margin-bottom: var(--spacing-sm);
+            color: var(--text-primary);
+        }
+        
+        .component-includes ul {
+            padding-left: var(--spacing-lg);
+            margin-bottom: 0;
+        }
+        
+        .component-includes li {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-bottom: var(--spacing-xs);
+        }
+        
+        .comparison-table {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-lg);
+            margin: var(--spacing-xl) 0;
+        }
+        
+        .comparison-column {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-lg);
+        }
+        
+        .comparison-column.static {
+            border: 2px solid rgba(239, 68, 68, 0.3);
+        }
+        
+        .comparison-column.dynamic {
+            border: 2px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .comparison-column h3 {
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .comparison-column ul {
+            padding-left: var(--spacing-lg);
+        }
+        
+        .comparison-column li {
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .code-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .assembly-diagram {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            margin: var(--spacing-xl) 0;
+        }
+        
+        .assembly-layer {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-lg);
+            padding: var(--spacing-md);
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+            border-left: 4px solid var(--model-context);
+        }
+        
+        .layer-number {
+            width: 32px;
+            height: 32px;
+            background: var(--model-context);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        
+        .layer-content h4 {
+            margin-bottom: var(--spacing-xs);
+            font-size: 0.9375rem;
+        }
+        
+        .layer-content p {
+            margin-bottom: 0;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .assembly-arrow {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--model-context);
+            padding: var(--spacing-sm) 0;
+        }
+        
+        .related-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--spacing-md);
+        }
+        
+        .related-card {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            padding: var(--spacing-lg);
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            transition: all var(--transition-fast);
+        }
+        
+        .related-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .related-icon {
+            font-size: 2rem;
+        }
+        
+        .related-card h4 {
+            margin-bottom: var(--spacing-xs);
+            color: var(--text-primary);
+        }
+        
+        .related-card p {
+            margin-bottom: 0;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        @media (max-width: 768px) {
+            .comparison-table {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</body>
+</html>

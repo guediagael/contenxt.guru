@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversation Summarization - Context.Guru</title>
+    <meta name="description" content="Learn how to compress conversation history using summarization to preserve context while reducing token usage.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Conversation Summarization</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">📝</span>
+                <div>
+                    <h1>Conversation Summarization</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                        <span class="technique-category">Context Management</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐⭐ Intermediate</dd>
+                    <dt>Context Type</dt>
+                    <dd>Life-cycle Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Long conversations</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#strategies">Summarization Strategies</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Simple message trimming loses important context from earlier in the conversation:
+                </p>
+                <ul>
+                    <li><strong>User preferences</strong> mentioned early are forgotten</li>
+                    <li><strong>Established facts</strong> have to be re-stated</li>
+                    <li><strong>Decision context</strong> is lost, making recommendations seem arbitrary</li>
+                    <li><strong>Continuity breaks</strong> confuse users who expect the agent to remember</li>
+                </ul>
+                
+                <div class="info-box warning">
+                    <div class="info-box-title">⚠️ The Trimming Trade-off</div>
+                    <p>
+                        Simply cutting old messages is fast and cheap, but you lose potentially 
+                        crucial context. Summarization preserves the essence while reducing tokens.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Conversation Summarization</strong> compresses older messages into a concise 
+                    summary that preserves key information while dramatically reducing token count.
+                </p>
+                
+                <div class="diagram">
+                    <div class="diagram-flow">
+                        <div class="diagram-step">
+                            <span class="step-icon">📜</span>
+                            <span>Old Messages</span>
+                            <small>2000 tokens</small>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🤖</span>
+                            <span>Summarize</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">📝</span>
+                            <span>Summary</span>
+                            <small>200 tokens</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Rolling Summary</h3>
+                <p>Maintain a running summary that gets updated as the conversation grows:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from typing import TypedDict
+from langchain_core.messages import SystemMessage
+
+class AgentState(TypedDict):
+    messages: list
+    summary: str  # Running summary of the conversation
+
+async def maybe_summarize(state: AgentState, config, model) -> dict:
+    """Summarize older messages when conversation gets long."""
+    messages = state["messages"]
+    current_summary = state.get("summary", "")
+    
+    # Only summarize if we have many messages
+    if len(messages) < 10:
+        return {}
+    
+    # Get messages to summarize (keep last 6)
+    to_summarize = messages[:-6]
+    to_keep = messages[-6:]
+    
+    # Build summarization prompt
+    summary_prompt = f"""You are summarizing a conversation to preserve context.
+
+Previous summary: {current_summary or "None"}
+
+New messages to incorporate:
+{format_messages(to_summarize)}
+
+Create an updated summary that captures:
+1. Key facts and decisions
+2. User preferences and requirements  
+3. Current task status
+4. Any important context for continuing the conversation
+
+Be concise but complete. Max 200 words."""
+
+    response = await model.ainvoke([SystemMessage(content=summary_prompt)])
+    
+    return {
+        "summary": response.content,
+        "messages": to_keep
+    }
+
+def inject_summary(state: AgentState, config) -> str:
+    """Include summary in system prompt."""
+    base_prompt = "You are a helpful assistant."
+    
+    summary = state.get("summary")
+    if summary:
+        return f"""{base_prompt}
+
+Conversation Summary:
+{summary}
+
+Continue the conversation with this context in mind."""
+    
+    return base_prompt</code></pre>
+                </div>
+
+                <h3>Hierarchical Summarization</h3>
+                <p>For very long conversations, create summaries of summaries:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>class AgentState(TypedDict):
+    messages: list
+    session_summaries: list[str]  # Summaries of past sessions
+    current_summary: str  # Summary of current session
+
+async def hierarchical_summarize(state: AgentState, model) -> dict:
+    """Create hierarchical summaries for very long interactions."""
+    session_summaries = state.get("session_summaries", [])
+    current_summary = state.get("current_summary", "")
+    
+    # If current summary is getting too long, compress it
+    if len(current_summary.split()) > 300:
+        # Compress current summary
+        compressed = await model.ainvoke([
+            SystemMessage(content=f"""Compress this summary to its essential points (max 100 words):
+            
+{current_summary}""")
+        ])
+        
+        # Add to session summaries
+        session_summaries.append(compressed.content)
+        current_summary = ""
+    
+    # If we have too many session summaries, merge them
+    if len(session_summaries) > 5:
+        merged = await model.ainvoke([
+            SystemMessage(content=f"""Merge these conversation summaries into one cohesive summary:
+            
+{chr(10).join(session_summaries)}
+
+Keep only the most important context. Max 200 words.""")
+        ])
+        session_summaries = [merged.content]
+    
+    return {
+        "session_summaries": session_summaries,
+        "current_summary": current_summary
+    }</code></pre>
+                </div>
+
+                <h3>Structured Summarization</h3>
+                <p>Extract specific types of information into a structured format:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from pydantic import BaseModel
+
+class ConversationContext(BaseModel):
+    user_goal: str
+    key_facts: list[str]
+    decisions_made: list[str]
+    open_questions: list[str]
+    user_preferences: dict[str, str]
+    current_status: str
+
+async def structured_summarize(messages: list, model) -> ConversationContext:
+    """Extract structured context from conversation."""
+    
+    prompt = f"""Analyze this conversation and extract structured context:
+
+{format_messages(messages)}
+
+Extract:
+- user_goal: What is the user trying to accomplish?
+- key_facts: Important facts established (list)
+- decisions_made: Decisions that have been made (list)
+- open_questions: Unresolved questions (list)
+- user_preferences: User preferences mentioned (dict)
+- current_status: Where are we in solving their problem?"""
+
+    response = await model.with_structured_output(ConversationContext).ainvoke([
+        SystemMessage(content=prompt)
+    ])
+    
+    return response
+
+# Use in prompt
+def build_context_prompt(context: ConversationContext) -> str:
+    return f"""## Conversation Context
+
+**User Goal:** {context.user_goal}
+**Status:** {context.current_status}
+
+**Key Facts:**
+{chr(10).join(f"- {fact}" for fact in context.key_facts)}
+
+**Decisions Made:**
+{chr(10).join(f"- {d}" for d in context.decisions_made)}
+
+**User Preferences:**
+{chr(10).join(f"- {k}: {v}" for k, v in context.user_preferences.items())}
+
+**Open Questions:**
+{chr(10).join(f"- {q}" for q in context.open_questions)}"""</code></pre>
+                </div>
+            </section>
+
+            <section id="strategies">
+                <h2>Summarization Strategies</h2>
+
+                <div class="example-card">
+                    <h4>📊 Threshold-Based</h4>
+                    <p>Summarize when message count or token count exceeds a threshold:</p>
+                    <div class="code-block small">
+                        <pre><code>if len(messages) > 20 or count_tokens(messages) > 6000:
+    await summarize_older_messages()</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>🔄 Incremental</h4>
+                    <p>Update summary with each new exchange rather than batch processing:</p>
+                    <div class="code-block small">
+                        <pre><code># After each exchange
+new_summary = await model.ainvoke([
+    SystemMessage(content=f"""Update this summary with the new exchange:
+    
+Current: {current_summary}
+New: {last_human_message} -> {last_ai_response}""")
+])</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>🎯 Topic-Based</h4>
+                    <p>Summarize when the topic changes significantly:</p>
+                    <div class="code-block small">
+                        <pre><code>if detected_topic_change(messages):
+    # Summarize the previous topic before moving on
+    topic_summary = await summarize_topic(previous_messages)
+    state["topic_summaries"].append(topic_summary)</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>⏰ Time-Based</h4>
+                    <p>Summarize at regular intervals or at session boundaries:</p>
+                    <div class="code-block small">
+                        <pre><code># At end of session or after 30 minutes
+if session_ending or minutes_elapsed > 30:
+    session_summary = await summarize_session(messages)
+    store.put(("sessions", session_id), "summary", session_summary)</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Be Specific in Summary Prompts</h4>
+                    <p>
+                        Tell the model exactly what to preserve: user preferences, decisions, 
+                        facts, action items. Generic "summarize this" prompts miss important details.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Preserve Action Items</h4>
+                    <p>
+                        Always explicitly extract and preserve pending action items, commitments, 
+                        and next steps. These are easy to lose in summarization.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Include Summary in Context</h4>
+                    <p>
+                        Don't just store the summary — make sure it's actually injected into 
+                        the model's context via the system prompt or a dedicated message.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Store Summaries Persistently</h4>
+                    <p>
+                        Save summaries to your store for cross-session continuity. 
+                        Users expect the agent to remember previous conversations.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Account for Summarization Latency</h4>
+                    <p>
+                        Summarization adds an extra LLM call. Consider doing it asynchronously 
+                        or in background to avoid blocking the user.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Validate Summary Quality</h4>
+                    <p>
+                        Periodically check that summaries actually contain the information 
+                        the agent needs. Poor summaries lead to context amnesia.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="message-trimming.html" class="related-link">
+                        <span class="related-icon">✂️</span>
+                        <div>
+                            <strong>Message Trimming</strong>
+                            <p>Simpler alternative</p>
+                        </div>
+                    </a>
+                    <a href="semantic-memory.html" class="related-link">
+                        <span class="related-icon">🧠</span>
+                        <div>
+                            <strong>Semantic Memory</strong>
+                            <p>Long-term storage</p>
+                        </div>
+                    </a>
+                    <a href="episodic-memory.html" class="related-link">
+                        <span class="related-icon">📚</span>
+                        <div>
+                            <strong>Episodic Memory</strong>
+                            <p>Remember past sessions</p>
+                        </div>
+                    </a>
+                    <a href="scratch-pad.html" class="related-link">
+                        <span class="related-icon">📋</span>
+                        <div>
+                            <strong>Scratch Pad</strong>
+                            <p>Working memory</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

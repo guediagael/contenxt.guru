@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Prompts - Context.Guru</title>
+    <meta name="description" content="Learn how to generate system prompts dynamically based on runtime context, user state, and conversation history.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Dynamic Prompts</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">📋</span>
+                <div>
+                    <h1>Dynamic Prompts</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-model">Model Context</span>
+                        <span class="technique-category">Context Injection</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐ Beginner</dd>
+                    <dt>Context Type</dt>
+                    <dd>Model Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Every agent</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#examples">Examples</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Static system prompts are written once and used for every interaction. 
+                    But real-world agents need to adapt to:
+                </p>
+                <ul>
+                    <li><strong>Different users</strong> — Each user has unique preferences, expertise levels, and history</li>
+                    <li><strong>Changing conversation state</strong> — What's relevant early in a conversation differs from later</li>
+                    <li><strong>Task phases</strong> — Gathering information requires different instructions than providing solutions</li>
+                    <li><strong>Time-sensitive context</strong> — Current date, business hours, active promotions</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <div class="info-box-title">🚫 Anti-Pattern: Static Prompts</div>
+                    <p>
+                        Using the same static prompt for all users ignores valuable personalization 
+                        opportunities and forces you to include generic instructions that may not 
+                        apply to every situation.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    Generate system prompts dynamically using functions that have access to:
+                </p>
+                <ul>
+                    <li><strong>Agent state</strong> — Current conversation, accumulated context</li>
+                    <li><strong>Runtime config</strong> — User ID, API keys, feature flags</li>
+                    <li><strong>Long-term store</strong> — User preferences, learned behaviors</li>
+                </ul>
+                <p>
+                    The prompt function is called before each model invocation, ensuring the 
+                    model always sees the most relevant, up-to-date instructions.
+                </p>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Basic Pattern</h3>
+                <p>
+                    The simplest dynamic prompt is a function that returns a string based on 
+                    the current state:
+                </p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from langgraph.prebuilt.chat_agent_executor import AgentState
+from langchain_core.runnables import RunnableConfig
+
+def system_prompt(state: AgentState, config: RunnableConfig) -> str:
+    """Generate a dynamic system prompt."""
+    
+    # Base instructions
+    base = """You are a helpful customer support agent for Acme Corp.
+    
+Be professional, concise, and solution-oriented."""
+    
+    # Add time context
+    from datetime import datetime
+    current_time = datetime.now()
+    time_context = f"\nCurrent time: {current_time.strftime('%Y-%m-%d %H:%M')}"
+    
+    # Check conversation length for phase
+    message_count = len(state.get("messages", []))
+    if message_count < 3:
+        phase = "\n\nPhase: GATHERING - Focus on understanding the customer's issue."
+    elif message_count < 10:
+        phase = "\n\nPhase: SOLVING - Provide specific solutions and next steps."
+    else:
+        phase = "\n\nPhase: CLOSING - Summarize and confirm resolution."
+    
+    return base + time_context + phase
+
+# Use with create_react_agent
+agent = create_react_agent(
+    model,
+    tools,
+    prompt=system_prompt  # Pass the function, not a string
+)</code></pre>
+                </div>
+
+                <h3>With User Personalization</h3>
+                <p>
+                    Access the store to retrieve user-specific preferences:
+                </p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from langgraph.store.base import BaseStore
+
+def personalized_prompt(
+    state: AgentState, 
+    config: RunnableConfig,
+    store: BaseStore
+) -> str:
+    """Generate a personalized prompt based on user preferences."""
+    
+    # Get user ID from config
+    user_id = config.get("configurable", {}).get("user_id", "anonymous")
+    
+    # Retrieve user preferences from store
+    user_namespace = ("user_preferences", user_id)
+    
+    name = store.get(user_namespace, "name") or "valued customer"
+    expertise = store.get(user_namespace, "expertise") or "intermediate"
+    tone = store.get(user_namespace, "preferred_tone") or "professional"
+    
+    # Build personalized instructions
+    expertise_instructions = {
+        "beginner": "Explain concepts simply. Avoid jargon. Provide step-by-step guidance.",
+        "intermediate": "Balance clarity with efficiency. Brief explanations are okay.",
+        "expert": "Be concise and technical. Skip basic explanations."
+    }
+    
+    tone_instructions = {
+        "professional": "Maintain a formal, business-appropriate tone.",
+        "friendly": "Be warm and conversational while remaining helpful.",
+        "casual": "Keep it relaxed and approachable."
+    }
+    
+    return f"""You are a helpful assistant for {name}.
+
+Communication Style:
+{expertise_instructions.get(expertise, expertise_instructions["intermediate"])}
+{tone_instructions.get(tone, tone_instructions["professional"])}
+
+Always address the user as {name} when appropriate."""</code></pre>
+                </div>
+
+                <h3>With Conversation Summary</h3>
+                <p>
+                    For long conversations, include a summary of earlier context:
+                </p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>def prompt_with_summary(state: AgentState, config: RunnableConfig) -> str:
+    """Include conversation summary in prompt."""
+    
+    base = "You are a helpful research assistant."
+    
+    # Check if we have a running summary
+    summary = state.get("conversation_summary")
+    if summary:
+        context = f"""
+
+Previous Conversation Summary:
+{summary}
+
+Continue the conversation with this context in mind."""
+    else:
+        context = ""
+    
+    # Include current task if tracked
+    current_task = state.get("current_task")
+    if current_task:
+        task_context = f"""
+
+Current Task: {current_task['description']}
+Status: {current_task.get('status', 'in progress')}
+"""
+    else:
+        task_context = ""
+    
+    return base + context + task_context</code></pre>
+                </div>
+            </section>
+
+            <section id="examples">
+                <h2>Real-World Examples</h2>
+
+                <div class="example-card">
+                    <h4>🛒 E-commerce Support</h4>
+                    <p>Inject order history and loyalty status:</p>
+                    <div class="code-block small">
+                        <pre><code>def ecommerce_prompt(state, config, store):
+    user_id = config["configurable"]["user_id"]
+    orders = get_recent_orders(user_id, limit=3)
+    loyalty_tier = store.get(("users", user_id), "loyalty_tier")
+    
+    return f"""You are a support agent for ShopCo.
+    
+Customer Loyalty Tier: {loyalty_tier or "Standard"}
+Recent Orders: {format_orders(orders)}
+
+Prioritize retention for Gold/Platinum customers."""</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>📚 Educational Tutor</h4>
+                    <p>Adapt to student progress and learning style:</p>
+                    <div class="code-block small">
+                        <pre><code>def tutor_prompt(state, config, store):
+    student_id = config["configurable"]["student_id"]
+    progress = store.get(("students", student_id), "progress")
+    style = store.get(("students", student_id), "learning_style")
+    
+    return f"""You are a math tutor.
+    
+Student Progress: {progress}
+Learning Style: {style}
+
+Adapt explanations to their style and current level."""</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>🏢 Enterprise Assistant</h4>
+                    <p>Include role-based permissions:</p>
+                    <div class="code-block small">
+                        <pre><code>def enterprise_prompt(state, config):
+    user_role = config["configurable"]["user_role"]
+    department = config["configurable"]["department"]
+    
+    permissions = get_role_permissions(user_role)
+    
+    return f"""You are an enterprise assistant.
+    
+User Role: {user_role}
+Department: {department}
+Permissions: {', '.join(permissions)}
+
+Only discuss information the user is authorized to access."""</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Keep Prompts Focused</h4>
+                    <p>
+                        Don't dump everything into the prompt. Only include information 
+                        that's genuinely relevant to the current interaction.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Use Clear Sections</h4>
+                    <p>
+                        Structure dynamic prompts with clear headers and sections. 
+                        This helps the model parse different types of context.
+                    </p>
+                    <div class="code-block small">
+                        <pre><code>return f"""## Role
+You are a helpful assistant.
+
+## User Context
+{user_context}
+
+## Current Task
+{task_context}
+
+## Guidelines
+{guidelines}"""</code></pre>
+                    </div>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Handle Missing Data Gracefully</h4>
+                    <p>
+                        Always provide defaults when store values might be missing:
+                    </p>
+                    <div class="code-block small">
+                        <pre><code>name = store.get(namespace, "name") or "there"
+expertise = store.get(namespace, "expertise") or "intermediate"</code></pre>
+                    </div>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Cache Expensive Lookups</h4>
+                    <p>
+                        If generating the prompt requires expensive operations (database queries, 
+                        API calls), consider caching results for the duration of the conversation.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Avoid Conflicting Instructions</h4>
+                    <p>
+                        When combining multiple dynamic sections, ensure they don't contradict 
+                        each other. The model may behave unpredictably with conflicting guidance.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="rag-retrieval.html" class="related-link">
+                        <span class="related-icon">🔍</span>
+                        <div>
+                            <strong>RAG Retrieval</strong>
+                            <p>Inject retrieved documents</p>
+                        </div>
+                    </a>
+                    <a href="few-shot-injection.html" class="related-link">
+                        <span class="related-icon">📝</span>
+                        <div>
+                            <strong>Few-shot Injection</strong>
+                            <p>Add relevant examples</p>
+                        </div>
+                    </a>
+                    <a href="persona-switching.html" class="related-link">
+                        <span class="related-icon">🎭</span>
+                        <div>
+                            <strong>Persona Switching</strong>
+                            <p>Change agent personality</p>
+                        </div>
+                    </a>
+                    <a href="pre-model-hooks.html" class="related-link">
+                        <span class="related-icon">⬇️</span>
+                        <div>
+                            <strong>Pre-Model Hooks</strong>
+                            <p>Advanced injection patterns</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+    
+    <style>
+        .technique-header {
+            background: linear-gradient(180deg, rgba(99, 102, 241, 0.1) 0%, var(--bg-dark) 100%);
+        }
+        
+        .technique-title {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--spacing-lg);
+        }
+        
+        .technique-icon {
+            font-size: 4rem;
+        }
+        
+        .technique-title h1 {
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .technique-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--spacing-sm);
+            align-items: center;
+        }
+        
+        .technique-category {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+        
+        .technique-page {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: var(--spacing-2xl);
+            max-width: 1100px;
+        }
+        
+        .technique-sidebar {
+            position: sticky;
+            top: 100px;
+            height: fit-content;
+        }
+        
+        .sidebar-section {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-lg);
+            margin-bottom: var(--spacing-lg);
+            border: 1px solid var(--border);
+        }
+        
+        .sidebar-section h4 {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: var(--spacing-md);
+            color: var(--text-secondary);
+        }
+        
+        .sidebar-section dl {
+            display: grid;
+            gap: var(--spacing-sm);
+        }
+        
+        .sidebar-section dt {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        
+        .sidebar-section dd {
+            font-weight: 500;
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .toc {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+        
+        .toc a {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .toc a:hover {
+            color: var(--primary-light);
+        }
+        
+        .technique-content section {
+            margin-bottom: var(--spacing-2xl);
+            scroll-margin-top: 100px;
+        }
+        
+        .code-header {
+            display: flex;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .code-lang, .code-framework {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: var(--spacing-xs) var(--spacing-sm);
+            border-radius: var(--radius-sm);
+        }
+        
+        .code-lang {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .code-framework {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+        }
+        
+        .example-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-lg);
+            margin-bottom: var(--spacing-lg);
+            border: 1px solid var(--border);
+        }
+        
+        .example-card h4 {
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .example-card > p {
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .practice {
+            margin-bottom: var(--spacing-xl);
+            padding-left: var(--spacing-lg);
+            border-left: 3px solid var(--tool-context);
+        }
+        
+        .practice.warning {
+            border-left-color: var(--lifecycle-context);
+        }
+        
+        .practice h4 {
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .practice p {
+            color: var(--text-secondary);
+        }
+        
+        .related-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--spacing-md);
+        }
+        
+        .related-link {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            padding: var(--spacing-md);
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            transition: all var(--transition-fast);
+        }
+        
+        .related-link:hover {
+            border-color: var(--primary);
+        }
+        
+        .related-link .related-icon {
+            font-size: 1.5rem;
+        }
+        
+        .related-link strong {
+            display: block;
+            color: var(--text-primary);
+            margin-bottom: var(--spacing-xs);
+        }
+        
+        .related-link p {
+            margin-bottom: 0;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+        
+        @media (max-width: 900px) {
+            .technique-page {
+                grid-template-columns: 1fr;
+            }
+            
+            .technique-sidebar {
+                position: static;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: var(--spacing-md);
+            }
+            
+            .related-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .technique-sidebar {
+                grid-template-columns: 1fr;
+            }
+            
+            .technique-title {
+                flex-direction: column;
+            }
+        }
+    </style>
+</body>
+</html>

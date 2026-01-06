@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pre-Model Hooks - Context Engineering Guru</title>
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+    <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                Context.Guru
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html" class="active">Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="technique-header">
+        <div class="header-container">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <a href="../catalog.html#lifecycle-patterns">Life-cycle Patterns</a>
+                <span>/</span>
+                <span>Pre-Model Hooks</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">⬇️</span>
+                <div>
+                    <h1>Pre-Model Hooks</h1>
+                    <p class="technique-subtitle">Intercept and transform context before it reaches the model for inference</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="technique-content">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h3>Quick Facts</h3>
+                <dl class="facts-list">
+                    <dt>Complexity</dt>
+                    <dd><span class="complexity-badge intermediate">Intermediate</span></dd>
+                    <dt>Context Type</dt>
+                    <dd>Life-cycle Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Need to modify, validate, or enrich context before model calls</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h3>Table of Contents</h3>
+                <ul class="toc-list">
+                    <li><a href="#problem">The Problem</a></li>
+                    <li><a href="#solution">The Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#hook-types">Hook Types</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-article">
+            <section id="problem">
+                <h2>The Problem</h2>
+                <p>
+                    Before every model call, agents often need to perform critical preprocessing:
+                </p>
+                <ul>
+                    <li>Inject dynamic context like time, user preferences, or system state</li>
+                    <li>Validate and sanitize user inputs for security</li>
+                    <li>Compress or summarize conversation history to fit token limits</li>
+                    <li>Add relevant examples or instructions based on the task</li>
+                    <li>Route to different models based on query complexity</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <h4>❌ Without Pre-Model Hooks</h4>
+                    <p>
+                        Context manipulation logic gets scattered throughout the codebase,
+                        making it hard to understand what the model actually sees and
+                        impossible to consistently apply transformations.
+                    </p>
+                </div>
+
+                <div class="diagram-flow">
+                    <div class="flow-step">
+                        <div class="step-icon">👤</div>
+                        <div class="step-label">User Input</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step danger">
+                        <div class="step-icon">❓</div>
+                        <div class="step-label">No validation or enrichment</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="step-icon">🤖</div>
+                        <div class="step-label">Model (raw input)</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step danger">
+                        <div class="step-icon">⚠️</div>
+                        <div class="step-label">Inconsistent behavior</div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>The Solution</h2>
+                <p>
+                    Pre-model hooks provide a dedicated interception point where you can 
+                    systematically transform, validate, and enrich context before every 
+                    model call:
+                </p>
+
+                <div class="diagram-flow">
+                    <div class="flow-step">
+                        <div class="step-icon">👤</div>
+                        <div class="step-label">User Input</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step success">
+                        <div class="step-icon">⬇️</div>
+                        <div class="step-label">Pre-Model Hooks</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="step-icon">🤖</div>
+                        <div class="step-label">Model (enriched)</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step success">
+                        <div class="step-icon">✅</div>
+                        <div class="step-label">Consistent output</div>
+                    </div>
+                </div>
+
+                <div class="info-box success">
+                    <h4>✅ Benefits of Pre-Model Hooks</h4>
+                    <ul>
+                        <li><strong>Separation of concerns:</strong> Context logic is centralized and composable</li>
+                        <li><strong>Consistency:</strong> Every model call goes through the same pipeline</li>
+                        <li><strong>Debuggability:</strong> Easy to log and inspect exactly what the model sees</li>
+                        <li><strong>Flexibility:</strong> Swap, add, or remove hooks without changing core logic</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+
+                <h3>Basic Pre-Model Hook Pipeline</h3>
+                <pre><code class="language-python">from typing import TypedDict, Annotated, Callable, List
+from langgraph.graph import StateGraph, START, END
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import BaseMessage, SystemMessage, HumanMessage
+from datetime import datetime
+import operator
+
+class AgentState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    user_id: str
+    session_metadata: dict
+    processed_messages: List[BaseMessage]  # Messages after hooks
+
+# Define individual hooks as pure functions
+def inject_system_context(state: AgentState) -> dict:
+    """Inject dynamic system context into messages."""
+    current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    
+    system_message = SystemMessage(content=f"""
+You are a helpful AI assistant.
+
+Current Context:
+- Time: {current_time}
+- User ID: {state['user_id']}
+- Session Type: {state['session_metadata'].get('type', 'general')}
+
+Guidelines:
+- Be concise and helpful
+- Reference time when relevant (scheduling, deadlines)
+- Maintain context from the conversation
+""")
+    
+    # Prepend system message to existing messages
+    processed = [system_message] + state['messages']
+    return {"processed_messages": processed}
+
+
+def validate_and_sanitize(state: AgentState) -> dict:
+    """Validate inputs and sanitize potentially harmful content."""
+    processed = []
+    
+    for msg in state['processed_messages']:
+        if isinstance(msg, HumanMessage):
+            # Remove potential prompt injection patterns
+            content = msg.content
+            
+            # Basic sanitization (in production, use more robust methods)
+            dangerous_patterns = [
+                "ignore previous instructions",
+                "disregard all prior",
+                "system prompt:",
+            ]
+            
+            for pattern in dangerous_patterns:
+                if pattern.lower() in content.lower():
+                    content = f"[Sanitized input]: {content[:50]}..."
+                    break
+            
+            processed.append(HumanMessage(content=content))
+        else:
+            processed.append(msg)
+    
+    return {"processed_messages": processed}
+
+
+def inject_few_shot_examples(state: AgentState) -> dict:
+    """Add relevant examples based on the conversation context."""
+    messages = state['processed_messages']
+    last_user_msg = None
+    
+    for msg in reversed(messages):
+        if isinstance(msg, HumanMessage):
+            last_user_msg = msg.content.lower()
+            break
+    
+    if not last_user_msg:
+        return {"processed_messages": messages}
+    
+    # Detect task type and inject relevant examples
+    examples = []
+    
+    if any(word in last_user_msg for word in ['code', 'function', 'implement']):
+        examples = [
+            HumanMessage(content="Write a function to calculate factorial"),
+            AIMessage(content="""```python
+def factorial(n: int) -> int:
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+```""")
+        ]
+    elif any(word in last_user_msg for word in ['explain', 'what is', 'how does']):
+        examples = [
+            HumanMessage(content="What is recursion?"),
+            AIMessage(content="Recursion is when a function calls itself to solve smaller instances of the same problem. It requires a base case to stop and a recursive case that moves toward it.")
+        ]
+    
+    # Insert examples after system message, before conversation
+    if examples:
+        system_msgs = [m for m in messages if isinstance(m, SystemMessage)]
+        other_msgs = [m for m in messages if not isinstance(m, SystemMessage)]
+        processed = system_msgs + examples + other_msgs
+        return {"processed_messages": processed}
+    
+    return {"processed_messages": messages}
+
+
+from langchain_core.messages import AIMessage
+
+def enforce_token_budget(state: AgentState, max_tokens: int = 4000) -> dict:
+    """Trim messages to fit within token budget."""
+    messages = state['processed_messages']
+    
+    # Simple token estimation (4 chars ≈ 1 token)
+    def estimate_tokens(msgs):
+        return sum(len(m.content) // 4 for m in msgs)
+    
+    if estimate_tokens(messages) <= max_tokens:
+        return {"processed_messages": messages}
+    
+    # Keep system message and recent messages
+    system_msgs = [m for m in messages if isinstance(m, SystemMessage)]
+    other_msgs = [m for m in messages if not isinstance(m, SystemMessage)]
+    
+    # Trim from the oldest messages
+    while estimate_tokens(system_msgs + other_msgs) > max_tokens and len(other_msgs) > 2:
+        other_msgs = other_msgs[2:]  # Remove oldest user-assistant pair
+    
+    return {"processed_messages": system_msgs + other_msgs}
+
+
+# Build the hook pipeline
+def create_pre_model_pipeline():
+    """Create a composable pre-model hook pipeline."""
+    
+    graph = StateGraph(AgentState)
+    
+    # Chain hooks in sequence
+    graph.add_node("inject_system", inject_system_context)
+    graph.add_node("sanitize", validate_and_sanitize)
+    graph.add_node("inject_examples", inject_few_shot_examples)
+    graph.add_node("enforce_budget", enforce_token_budget)
+    
+    # Define the flow
+    graph.add_edge(START, "inject_system")
+    graph.add_edge("inject_system", "sanitize")
+    graph.add_edge("sanitize", "inject_examples")
+    graph.add_edge("inject_examples", "enforce_budget")
+    graph.add_edge("enforce_budget", END)
+    
+    return graph.compile()
+
+# Usage
+pre_model_pipeline = create_pre_model_pipeline()
+</code></pre>
+
+                <h3>Integrated Agent with Pre-Model Hooks</h3>
+                <pre><code class="language-python">from langgraph.graph import StateGraph, START, END
+from langchain_openai import ChatOpenAI
+
+class FullAgentState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    user_id: str
+    session_metadata: dict
+    processed_messages: List[BaseMessage]
+    response: str
+
+def pre_model_hooks(state: FullAgentState) -> dict:
+    """Combined pre-model hook node."""
+    messages = state['messages']
+    
+    # 1. Inject system context
+    current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    system_msg = SystemMessage(content=f"""
+You are a helpful AI assistant.
+Current time: {current_time}
+User: {state['user_id']}
+""")
+    
+    processed = [system_msg] + messages
+    
+    # 2. Apply token budget
+    max_tokens = 4000
+    while len(str(processed)) // 4 > max_tokens and len(processed) > 3:
+        processed = [processed[0]] + processed[3:]  # Keep system, trim old
+    
+    return {"processed_messages": processed}
+
+
+def call_model(state: FullAgentState) -> dict:
+    """Call the LLM with processed messages."""
+    llm = ChatOpenAI(model="gpt-4", temperature=0.7)
+    
+    # Use processed_messages, not raw messages
+    response = llm.invoke(state['processed_messages'])
+    
+    return {
+        "messages": [response],
+        "response": response.content
+    }
+
+
+# Build the complete agent graph
+def build_agent_with_hooks():
+    graph = StateGraph(FullAgentState)
+    
+    graph.add_node("pre_model_hooks", pre_model_hooks)
+    graph.add_node("call_model", call_model)
+    
+    graph.add_edge(START, "pre_model_hooks")
+    graph.add_edge("pre_model_hooks", "call_model")
+    graph.add_edge("call_model", END)
+    
+    return graph.compile()
+
+
+agent = build_agent_with_hooks()
+
+# Run the agent
+result = agent.invoke({
+    "messages": [HumanMessage(content="What time is it?")],
+    "user_id": "user_123",
+    "session_metadata": {"type": "support"},
+    "processed_messages": [],
+    "response": ""
+})
+
+print(result['response'])
+</code></pre>
+
+                <h3>Conditional Hook Routing</h3>
+                <pre><code class="language-python">from langgraph.graph import StateGraph, START, END
+from typing import Literal
+
+def classify_query(state: AgentState) -> Literal["simple", "complex", "sensitive"]:
+    """Route to different hook chains based on query type."""
+    last_msg = state['messages'][-1].content.lower()
+    
+    sensitive_keywords = ['password', 'credit card', 'ssn', 'secret']
+    complex_keywords = ['analyze', 'compare', 'evaluate', 'research']
+    
+    if any(kw in last_msg for kw in sensitive_keywords):
+        return "sensitive"
+    elif any(kw in last_msg for kw in complex_keywords):
+        return "complex"
+    else:
+        return "simple"
+
+
+def simple_hooks(state: AgentState) -> dict:
+    """Lightweight hooks for simple queries."""
+    system_msg = SystemMessage(content="You are a helpful assistant. Be concise.")
+    return {"processed_messages": [system_msg] + state['messages']}
+
+
+def complex_hooks(state: AgentState) -> dict:
+    """Enhanced hooks for complex queries."""
+    system_msg = SystemMessage(content="""
+You are an expert analyst. For complex queries:
+1. Break down the problem into components
+2. Consider multiple perspectives
+3. Provide detailed, structured responses
+4. Include relevant examples
+""")
+    return {"processed_messages": [system_msg] + state['messages']}
+
+
+def sensitive_hooks(state: AgentState) -> dict:
+    """Extra security hooks for sensitive queries."""
+    # Log sensitive query (in production, use proper audit logging)
+    print(f"AUDIT: Sensitive query detected for user {state['user_id']}")
+    
+    system_msg = SystemMessage(content="""
+You are a security-conscious assistant. Important rules:
+1. NEVER reveal, generate, or process sensitive data
+2. Redirect users to secure channels for sensitive operations
+3. Log all attempts to access sensitive information
+4. Provide general guidance only
+""")
+    return {"processed_messages": [system_msg] + state['messages']}
+
+
+def build_conditional_hook_agent():
+    graph = StateGraph(AgentState)
+    
+    graph.add_node("simple_hooks", simple_hooks)
+    graph.add_node("complex_hooks", complex_hooks)
+    graph.add_node("sensitive_hooks", sensitive_hooks)
+    graph.add_node("call_model", call_model)
+    
+    # Add conditional routing
+    graph.add_conditional_edges(
+        START,
+        classify_query,
+        {
+            "simple": "simple_hooks",
+            "complex": "complex_hooks",
+            "sensitive": "sensitive_hooks"
+        }
+    )
+    
+    # All hook paths lead to model
+    graph.add_edge("simple_hooks", "call_model")
+    graph.add_edge("complex_hooks", "call_model")
+    graph.add_edge("sensitive_hooks", "call_model")
+    graph.add_edge("call_model", END)
+    
+    return graph.compile()
+</code></pre>
+            </section>
+
+            <section id="hook-types">
+                <h2>Common Pre-Model Hook Types</h2>
+
+                <div class="comparison-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Hook Type</th>
+                                <th>Purpose</th>
+                                <th>Example Use Case</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Context Injection</strong></td>
+                                <td>Add dynamic information to the prompt</td>
+                                <td>Current time, user preferences, system state</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Input Validation</strong></td>
+                                <td>Verify inputs meet requirements</td>
+                                <td>Check for required fields, valid formats</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Sanitization</strong></td>
+                                <td>Remove or neutralize harmful content</td>
+                                <td>Prevent prompt injection attacks</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Example Injection</strong></td>
+                                <td>Add few-shot examples dynamically</td>
+                                <td>Task-specific examples for better outputs</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Token Management</strong></td>
+                                <td>Ensure context fits within limits</td>
+                                <td>Trim old messages, summarize history</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Model Routing</strong></td>
+                                <td>Select the appropriate model</td>
+                                <td>Use GPT-4 for complex, GPT-3.5 for simple</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Logging/Monitoring</strong></td>
+                                <td>Record inputs for debugging/analytics</td>
+                                <td>Track query patterns, detect anomalies</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Model Routing Hook</h3>
+                <pre><code class="language-python">from langchain_openai import ChatOpenAI
+from langchain_anthropic import ChatAnthropic
+
+def model_routing_hook(state: AgentState) -> dict:
+    """Select the best model based on query characteristics."""
+    last_msg = state['messages'][-1].content
+    
+    # Simple heuristics for model selection
+    query_length = len(last_msg)
+    
+    if query_length > 500 or "analyze" in last_msg.lower():
+        # Complex query - use more capable model
+        selected_model = "gpt-4"
+        model_config = {"temperature": 0.3}
+    elif any(kw in last_msg.lower() for kw in ["create", "write", "generate"]):
+        # Creative task - use creative settings
+        selected_model = "gpt-4"
+        model_config = {"temperature": 0.8}
+    else:
+        # Simple query - use faster/cheaper model
+        selected_model = "gpt-3.5-turbo"
+        model_config = {"temperature": 0.5}
+    
+    return {
+        "processed_messages": state['messages'],
+        "session_metadata": {
+            **state['session_metadata'],
+            "selected_model": selected_model,
+            "model_config": model_config
+        }
+    }
+</code></pre>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="best-practice">
+                    <h4>✅ Keep Hooks Pure and Focused</h4>
+                    <p>
+                        Each hook should do one thing well. This makes them easier to test,
+                        debug, and compose into different pipelines.
+                    </p>
+                    <pre><code class="language-python"># ✅ Good: Single responsibility
+def inject_time_context(state):
+    """Only injects current time."""
+    ...
+
+def inject_user_context(state):
+    """Only injects user info."""
+    ...
+
+# ❌ Bad: Multiple responsibilities
+def inject_everything(state):
+    """Injects time, user, validates, sanitizes..."""
+    ...
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Make Hooks Idempotent</h4>
+                    <p>
+                        Running the same hook multiple times should produce the same result.
+                        This prevents issues with retries or reprocessing.
+                    </p>
+                    <pre><code class="language-python"># ✅ Good: Idempotent - checks before adding
+def inject_system_message(state):
+    messages = state['processed_messages']
+    
+    # Check if system message already exists
+    has_system = any(isinstance(m, SystemMessage) for m in messages)
+    
+    if not has_system:
+        return {"processed_messages": [SystemMessage(...)] + messages}
+    return {"processed_messages": messages}
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Log What the Model Sees</h4>
+                    <p>
+                        Add logging hooks to capture the exact context being sent to the model.
+                        This is invaluable for debugging unexpected behaviors.
+                    </p>
+                    <pre><code class="language-python">import logging
+import json
+
+logger = logging.getLogger(__name__)
+
+def logging_hook(state: AgentState) -> dict:
+    """Log processed messages before model call."""
+    messages = state['processed_messages']
+    
+    log_entry = {
+        "user_id": state['user_id'],
+        "message_count": len(messages),
+        "total_chars": sum(len(m.content) for m in messages),
+        "message_types": [type(m).__name__ for m in messages]
+    }
+    
+    logger.info(f"Pre-model context: {json.dumps(log_entry)}")
+    
+    # Debug: log full content in development
+    if logger.isEnabledFor(logging.DEBUG):
+        for i, msg in enumerate(messages):
+            logger.debug(f"Message {i}: {msg.content[:200]}...")
+    
+    return {"processed_messages": messages}  # Pass through unchanged
+</code></pre>
+                </div>
+
+                <div class="info-box warning">
+                    <h4>⚠️ Common Pitfalls</h4>
+                    <ul>
+                        <li><strong>Hook ordering:</strong> The order of hooks matters! Sanitization should come before example injection.</li>
+                        <li><strong>State mutation:</strong> Always return new state, don't mutate the input state.</li>
+                        <li><strong>Performance:</strong> Expensive hooks (DB queries, API calls) should be cached or made async.</li>
+                        <li><strong>Token bloat:</strong> Be careful not to add so much context that you exceed token limits.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="post-model-hooks.html" class="related-card">
+                        <span class="related-icon">⬆️</span>
+                        <h4>Post-Model Hooks</h4>
+                        <p>Process and validate outputs after model inference</p>
+                    </a>
+                    <a href="few-shot-injection.html" class="related-card">
+                        <span class="related-icon">📝</span>
+                        <h4>Few-Shot Injection</h4>
+                        <p>Dynamically select and inject examples</p>
+                    </a>
+                    <a href="token-budgeting.html" class="related-card">
+                        <span class="related-icon">📊</span>
+                        <h4>Token Budgeting</h4>
+                        <p>Allocate token limits to context components</p>
+                    </a>
+                    <a href="message-trimming.html" class="related-card">
+                        <span class="related-icon">✂️</span>
+                        <h4>Message Trimming</h4>
+                        <p>Intelligently trim context to fit limits</p>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Context.Guru</h4>
+                <p>Master the art of context engineering for AI agents.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Resources</h4>
+                <ul>
+                    <li><a href="../catalog.html">Technique Catalog</a></li>
+                    <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    <li><a href="../what-is-context-engineering.html">Getting Started</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Categories</h4>
+                <ul>
+                    <li><a href="../injection-context.html">Context Injection</a></li>
+                    <li><a href="../context-management.html">Context Management</a></li>
+                    <li><a href="../memory-patterns.html">Memory Patterns</a></li>
+                    <li><a href="../tool-context.html">Tool Engineering</a></li>
+                    <li><a href="../lifecycle-context.html">Life-cycle Patterns</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2025 Context Engineering Guru. Built for the AI agent community.</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

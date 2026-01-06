@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Episodic Memory - Context.Guru</title>
+    <meta name="description" content="Learn how to remember specific past interactions and experiences to inform agent behavior.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Episodic Memory</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">📚</span>
+                <div>
+                    <h1>Episodic Memory</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge advanced">Advanced</span>
+                        <span class="technique-badge context-tool">Tool Context</span>
+                        <span class="technique-category">Memory Patterns</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐⭐⭐ Advanced</dd>
+                    <dt>Context Type</dt>
+                    <dd>Tool Context (Store)</dd>
+                    <dt>When to Use</dt>
+                    <dd>Learning from experience</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#patterns">Episode Patterns</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Semantic memory stores facts, but agents also need to remember experiences:
+                </p>
+                <ul>
+                    <li><strong>No learning from past</strong> — Same mistakes repeated across sessions</li>
+                    <li><strong>Lost continuity</strong> — "We discussed this last week" means nothing</li>
+                    <li><strong>Missing context</strong> — Prior successful approaches aren't reused</li>
+                    <li><strong>No personalization</strong> — Can't recall shared history with users</li>
+                </ul>
+                
+                <div class="info-box info">
+                    <div class="info-box-title">💡 Semantic vs Episodic Memory</div>
+                    <p>
+                        <strong>Semantic memory</strong> = facts ("User prefers email")<br>
+                        <strong>Episodic memory</strong> = experiences ("Last Tuesday, we spent 30 minutes solving a billing issue together")
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Episodic Memory</strong> stores complete interaction episodes — what happened, 
+                    what worked, what didn't. These episodes can be retrieved to inform current behavior.
+                </p>
+                
+                <div class="diagram">
+                    <div class="state-diagram">
+                        <div class="state-node">
+                            <span class="state-icon">💬</span>
+                            <span>Session</span>
+                            <small>Current</small>
+                        </div>
+                        <div class="state-node">
+                            <span class="state-icon">📖</span>
+                            <span>Episode</span>
+                            <small>Stored</small>
+                        </div>
+                        <div class="state-node">
+                            <span class="state-icon">🔍</span>
+                            <span>Retrieve</span>
+                            <small>When relevant</small>
+                        </div>
+                        <div class="state-node">
+                            <span class="state-icon">💡</span>
+                            <span>Apply</span>
+                            <small>Learn from past</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Episode Structure</h3>
+                <p>Define what constitutes an episode:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from pydantic import BaseModel
+from datetime import datetime
+from typing import Optional
+
+class Episode(BaseModel):
+    """A memorable interaction episode."""
+    
+    # Identity
+    id: str
+    user_id: str
+    timestamp: datetime
+    
+    # Context
+    task_type: str  # e.g., "debugging", "research", "planning"
+    initial_query: str  # What the user asked
+    
+    # What happened
+    summary: str  # Brief description of the episode
+    key_exchanges: list[str]  # Important moments
+    tools_used: list[str]  # Which tools were involved
+    
+    # Outcome
+    resolution: str  # How it was resolved
+    success: bool  # Was it successful?
+    user_satisfaction: Optional[float]  # If we know
+    
+    # Learnings
+    what_worked: list[str]  # Successful approaches
+    what_failed: list[str]  # Things that didn't work
+    insights: list[str]  # Takeaways for the future</code></pre>
+                </div>
+
+                <h3>Storing Episodes</h3>
+                <p>Create episodes at the end of sessions:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>async def create_episode(
+    messages: list,
+    config: dict,
+    model,
+    store,
+    success: bool
+) -> Episode:
+    """Extract and store an episode from a conversation."""
+    
+    user_id = config["configurable"]["user_id"]
+    
+    # Use LLM to analyze the conversation
+    analysis_prompt = """Analyze this conversation and extract an episode summary.
+
+Conversation:
+{messages}
+
+Extract:
+1. task_type: What kind of task was this?
+2. summary: 1-2 sentence summary
+3. key_exchanges: 3-5 critical moments in the conversation
+4. tools_used: Which tools were used?
+5. resolution: How was it resolved?
+6. what_worked: What approaches were successful?
+7. what_failed: What didn't work?
+8. insights: What should be remembered for similar future tasks?"""
+
+    analysis = await model.with_structured_output(Episode).ainvoke([
+        SystemMessage(content=analysis_prompt.format(
+            messages=format_messages(messages)
+        ))
+    ])
+    
+    # Fill in metadata
+    analysis.id = f"ep_{datetime.now().timestamp()}"
+    analysis.user_id = user_id
+    analysis.timestamp = datetime.now()
+    analysis.success = success
+    analysis.initial_query = messages[1].content if len(messages) > 1 else ""
+    
+    # Store with semantic search capability
+    store.put(
+        namespace=("episodes", user_id),
+        key=analysis.id,
+        value=analysis.model_dump()
+    )
+    
+    return analysis</code></pre>
+                </div>
+
+                <h3>Retrieving Relevant Episodes</h3>
+                <p>Find past episodes that might help with current task:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>async def get_relevant_episodes(
+    current_query: str,
+    config: dict,
+    store,
+    limit: int = 3
+) -> list[Episode]:
+    """Find past episodes relevant to the current task."""
+    
+    user_id = config["configurable"]["user_id"]
+    
+    # Semantic search over episode summaries
+    results = store.search(
+        namespace=("episodes", user_id),
+        query=current_query,
+        limit=limit
+    )
+    
+    episodes = [Episode(**r.value) for r in results]
+    
+    # Prioritize successful episodes
+    episodes.sort(key=lambda e: (e.success, e.timestamp), reverse=True)
+    
+    return episodes
+
+def format_episodes_for_prompt(episodes: list[Episode]) -> str:
+    """Format episodes for injection into system prompt."""
+    
+    if not episodes:
+        return ""
+    
+    formatted = ["## Relevant Past Experiences"]
+    
+    for ep in episodes:
+        formatted.append(f"""
+### {ep.task_type} - {ep.timestamp.strftime('%Y-%m-%d')}
+**Task:** {ep.summary}
+**Outcome:** {"✓ Successful" if ep.success else "✗ Unsuccessful"}
+**What worked:** {', '.join(ep.what_worked)}
+**What to avoid:** {', '.join(ep.what_failed)}
+**Key insight:** {ep.insights[0] if ep.insights else 'N/A'}
+""")
+    
+    return "\n".join(formatted)
+
+# Use in dynamic prompt
+async def system_prompt_with_episodes(state, config, store):
+    """Include relevant past episodes in prompt."""
+    
+    current_query = state["messages"][-1].content if state["messages"] else ""
+    episodes = await get_relevant_episodes(current_query, config, store)
+    
+    base_prompt = "You are a helpful assistant that learns from experience."
+    
+    if episodes:
+        episode_context = format_episodes_for_prompt(episodes)
+        return f"""{base_prompt}
+
+{episode_context}
+
+Use insights from past experiences when relevant, but adapt to the current situation."""
+    
+    return base_prompt</code></pre>
+                </div>
+
+                <h3>Learning from Episodes</h3>
+                <p>Extract patterns across multiple episodes:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>async def extract_patterns(
+    episodes: list[Episode],
+    model
+) -> dict:
+    """Analyze episodes to find recurring patterns."""
+    
+    if len(episodes) < 3:
+        return {"patterns": [], "recommendations": []}
+    
+    prompt = """Analyze these episodes and identify patterns.
+
+Episodes:
+{episodes}
+
+Identify:
+1. patterns: Recurring themes, common task types, frequent issues
+2. successful_strategies: Approaches that consistently work
+3. failure_patterns: Mistakes that keep happening
+4. recommendations: What should the agent do differently?"""
+
+    analysis = await model.ainvoke([
+        SystemMessage(content=prompt.format(
+            episodes="\n\n".join(ep.summary for ep in episodes)
+        ))
+    ])
+    
+    return analysis
+
+# Periodic pattern extraction
+async def update_user_insights(user_id: str, store, model):
+    """Periodically analyze all episodes to update user insights."""
+    
+    # Get all episodes for user
+    episodes = store.list(namespace=("episodes", user_id))
+    
+    if len(episodes) > 10:
+        patterns = await extract_patterns(
+            [Episode(**ep.value) for ep in episodes[-20:]],
+            model
+        )
+        
+        store.put(
+            namespace=("insights", user_id),
+            key="patterns",
+            value=patterns
+        )</code></pre>
+                </div>
+            </section>
+
+            <section id="patterns">
+                <h2>Episode Patterns</h2>
+
+                <div class="example-card">
+                    <h4>🔧 Debugging Episodes</h4>
+                    <p>Remember successful debugging approaches:</p>
+                    <ul>
+                        <li>Error messages encountered</li>
+                        <li>Investigation steps that worked</li>
+                        <li>Root causes found</li>
+                        <li>Fixes applied</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>🛒 Purchase Episodes</h4>
+                    <p>Track customer journey patterns:</p>
+                    <ul>
+                        <li>What they were looking for</li>
+                        <li>Concerns they had</li>
+                        <li>What convinced them</li>
+                        <li>Final decision</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>📞 Support Episodes</h4>
+                    <p>Learn from support interactions:</p>
+                    <ul>
+                        <li>Issue type and symptoms</li>
+                        <li>Troubleshooting steps</li>
+                        <li>Resolution method</li>
+                        <li>Customer satisfaction</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>📊 Research Episodes</h4>
+                    <p>Track research sessions:</p>
+                    <ul>
+                        <li>Research question</li>
+                        <li>Sources consulted</li>
+                        <li>Key findings</li>
+                        <li>Conclusions reached</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Be Selective About Episodes</h4>
+                    <p>
+                        Not every conversation is worth storing as an episode. 
+                        Focus on significant interactions, resolutions, and learning moments.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Capture Both Success and Failure</h4>
+                    <p>
+                        Failed episodes are just as valuable for learning. 
+                        Explicitly record what didn't work and why.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Keep Episodes Concise</h4>
+                    <p>
+                        Store summaries and key points, not raw transcripts. 
+                        Episodes should be quick to scan and inject.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Periodically Consolidate</h4>
+                    <p>
+                        Multiple similar episodes can be merged into general patterns. 
+                        This prevents memory bloat and surfaces insights.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Handle Contradictions</h4>
+                    <p>
+                        Past episodes might contain outdated information. 
+                        Include timestamps and allow the current context to override old patterns.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="semantic-memory.html" class="related-link">
+                        <span class="related-icon">🧠</span>
+                        <div>
+                            <strong>Semantic Memory</strong>
+                            <p>Fact-based memory</p>
+                        </div>
+                    </a>
+                    <a href="reflection.html" class="related-link">
+                        <span class="related-icon">🪞</span>
+                        <div>
+                            <strong>Reflection</strong>
+                            <p>Analyze what to remember</p>
+                        </div>
+                    </a>
+                    <a href="summarization.html" class="related-link">
+                        <span class="related-icon">📝</span>
+                        <div>
+                            <strong>Summarization</strong>
+                            <p>Compress episodes</p>
+                        </div>
+                    </a>
+                    <a href="few-shot-injection.html" class="related-link">
+                        <span class="related-icon">📝</span>
+                        <div>
+                            <strong>Few-shot Injection</strong>
+                            <p>Use episodes as examples</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

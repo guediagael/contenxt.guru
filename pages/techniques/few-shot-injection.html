@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Few-shot Injection - Context.Guru</title>
+    <meta name="description" content="Learn how to dynamically select and inject relevant examples into your agent's context.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Few-shot Injection</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">📝</span>
+                <div>
+                    <h1>Few-shot Injection</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-model">Model Context</span>
+                        <span class="technique-category">Context Injection</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐⭐ Intermediate</dd>
+                    <dt>Context Type</dt>
+                    <dd>Model Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Consistent output formats</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#strategies">Selection Strategies</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Instructions alone often aren't enough to get consistent, high-quality outputs from LLMs. 
+                    Common issues include:
+                </p>
+                <ul>
+                    <li><strong>Inconsistent formatting</strong> — The model may output different formats for similar requests</li>
+                    <li><strong>Style drift</strong> — Without examples, the model defaults to its training patterns</li>
+                    <li><strong>Complex patterns</strong> — Some output structures are hard to describe but easy to show</li>
+                    <li><strong>Token waste</strong> — Static examples may not be relevant to every query</li>
+                </ul>
+                
+                <div class="info-box warning">
+                    <div class="info-box-title">⚠️ Static Few-shot Limitation</div>
+                    <p>
+                        Including the same examples for every query wastes tokens when examples aren't 
+                        relevant and may even mislead the model when examples don't match the current task.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Dynamic Few-shot Injection</strong> maintains a library of examples and selects 
+                    the most relevant ones based on similarity to the current query or task.
+                </p>
+                
+                <div class="diagram">
+                    <div class="diagram-flow">
+                        <div class="diagram-step">
+                            <span class="step-icon">❓</span>
+                            <span>Query</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🔍</span>
+                            <span>Find Similar</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">📝</span>
+                            <span>Inject Examples</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🤖</span>
+                            <span>Generate</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Example Library with Vector Search</h3>
+                <p>Store examples in a vector store and retrieve by semantic similarity:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangChain</span>
+                    </div>
+                    <pre><code>from langchain_core.prompts import FewShotPromptTemplate
+from langchain_core.example_selectors import SemanticSimilarityExampleSelector
+from langchain_openai import OpenAIEmbeddings
+from langchain_community.vectorstores import Chroma
+
+# Define your examples
+examples = [
+    {
+        "input": "What's the refund policy for electronics?",
+        "output": "Electronics can be returned within 30 days with original packaging. Refunds are processed within 5-7 business days."
+    },
+    {
+        "input": "How do I track my order?",
+        "output": "You can track your order at example.com/track using your order number from the confirmation email."
+    },
+    {
+        "input": "Can I change my shipping address?",
+        "output": "Shipping address can be changed within 2 hours of ordering. Contact support with your order number for assistance."
+    },
+    # ... more examples
+]
+
+# Create semantic selector
+example_selector = SemanticSimilarityExampleSelector.from_examples(
+    examples,
+    OpenAIEmbeddings(),
+    Chroma,
+    k=3  # Number of examples to select
+)
+
+# Create prompt template
+example_prompt = PromptTemplate(
+    input_variables=["input", "output"],
+    template="Customer: {input}\nAgent: {output}"
+)
+
+few_shot_prompt = FewShotPromptTemplate(
+    example_selector=example_selector,
+    example_prompt=example_prompt,
+    prefix="You are a customer support agent. Here are some example interactions:",
+    suffix="Customer: {input}\nAgent:",
+    input_variables=["input"]
+)
+
+# Use in your chain
+chain = few_shot_prompt | model</code></pre>
+                </div>
+
+                <h3>Category-Based Selection</h3>
+                <p>
+                    Select examples based on detected intent or category:
+                </p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from typing import Literal
+
+# Organize examples by category
+EXAMPLE_LIBRARY = {
+    "refund": [
+        {"input": "I want my money back", "output": "..."},
+        {"input": "How do I get a refund?", "output": "..."},
+    ],
+    "shipping": [
+        {"input": "Where is my package?", "output": "..."},
+        {"input": "Can I expedite shipping?", "output": "..."},
+    ],
+    "product": [
+        {"input": "Does this come in blue?", "output": "..."},
+        {"input": "What are the dimensions?", "output": "..."},
+    ]
+}
+
+async def classify_intent(query: str) -> Literal["refund", "shipping", "product", "other"]:
+    """Classify the user's intent."""
+    response = await model.ainvoke([
+        SystemMessage(content="Classify the intent: refund, shipping, product, or other"),
+        HumanMessage(content=query)
+    ])
+    return response.content.strip().lower()
+
+def inject_examples(state: AgentState, config: RunnableConfig) -> str:
+    """Dynamic prompt with category-based examples."""
+    query = state["messages"][-1].content
+    intent = classify_intent(query)  # In practice, do this async
+    
+    examples = EXAMPLE_LIBRARY.get(intent, [])[:2]
+    
+    example_text = "\n\n".join([
+        f"Example:\nCustomer: {ex['input']}\nAgent: {ex['output']}"
+        for ex in examples
+    ])
+    
+    return f"""You are a customer support agent.
+
+{example_text}
+
+Now respond to the customer."""</code></pre>
+                </div>
+
+                <h3>Format Examples for Structured Output</h3>
+                <p>
+                    Use examples to guide structured output generation:
+                </p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangChain</span>
+                    </div>
+                    <pre><code># Examples for JSON extraction
+extraction_examples = [
+    {
+        "text": "John Smith bought 5 widgets for $50 on March 15th",
+        "output": '{"customer": "John Smith", "items": [{"name": "widgets", "quantity": 5}], "total": 50.00, "date": "2024-03-15"}'
+    },
+    {
+        "text": "Order #123: Sarah ordered 2 gadgets ($30 each) yesterday",
+        "output": '{"customer": "Sarah", "order_id": "123", "items": [{"name": "gadgets", "quantity": 2, "unit_price": 30.00}], "total": 60.00}'
+    }
+]
+
+def format_extraction_prompt(text: str) -> str:
+    # Find similar examples
+    similar = example_selector.select_examples({"text": text})
+    
+    examples_str = "\n\n".join([
+        f"Input: {ex['text']}\nOutput: {ex['output']}"
+        for ex in similar
+    ])
+    
+    return f"""Extract order information as JSON.
+
+Examples:
+{examples_str}
+
+Now extract from:
+Input: {text}
+Output:"""</code></pre>
+                </div>
+            </section>
+
+            <section id="strategies">
+                <h2>Selection Strategies</h2>
+
+                <div class="example-card">
+                    <h4>🎯 Semantic Similarity</h4>
+                    <p>Find examples most similar in meaning to the query:</p>
+                    <div class="code-block small">
+                        <pre><code>from langchain_core.example_selectors import SemanticSimilarityExampleSelector
+
+selector = SemanticSimilarityExampleSelector.from_examples(
+    examples, embeddings, vectorstore, k=3
+)
+selected = selector.select_examples({"input": query})</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>📏 Length-Based Selection</h4>
+                    <p>Select examples that fit within a token budget:</p>
+                    <div class="code-block small">
+                        <pre><code>from langchain_core.example_selectors import LengthBasedExampleSelector
+
+selector = LengthBasedExampleSelector(
+    examples=examples,
+    example_prompt=example_prompt,
+    max_length=500  # Max tokens for examples
+)</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>🔀 Maximal Marginal Relevance</h4>
+                    <p>Balance relevance with diversity to avoid redundant examples:</p>
+                    <div class="code-block small">
+                        <pre><code>from langchain_core.example_selectors import MaxMarginalRelevanceExampleSelector
+
+selector = MaxMarginalRelevanceExampleSelector.from_examples(
+    examples, embeddings, vectorstore,
+    k=3,
+    fetch_k=10  # Fetch more, then diversify
+)</code></pre>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>🏷️ Metadata Filtering</h4>
+                    <p>Combine semantic search with metadata filters:</p>
+                    <div class="code-block small">
+                        <pre><code>def select_examples(query: str, category: str, difficulty: str):
+    # Filter by metadata first, then semantic search
+    results = vectorstore.similarity_search(
+        query,
+        k=3,
+        filter={
+            "category": category,
+            "difficulty": difficulty
+        }
+    )
+    return [{"input": r.metadata["input"], "output": r.metadata["output"]} 
+            for r in results]</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Curate High-Quality Examples</h4>
+                    <p>
+                        Examples teach the model what "good" looks like. Invest time in creating 
+                        diverse, high-quality examples that represent your desired outputs.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Balance Relevance and Diversity</h4>
+                    <p>
+                        Don't just pick the top 3 most similar — they might all be too similar. 
+                        Use MMR or other techniques to ensure variety.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Include Edge Cases</h4>
+                    <p>
+                        Your example library should include examples of handling errors, 
+                        edge cases, and unusual inputs — not just the happy path.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Version Your Example Library</h4>
+                    <p>
+                        Treat examples as code. Version control them, test that retrieval 
+                        works as expected, and update them as your needs evolve.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Watch for Example Leakage</h4>
+                    <p>
+                        If your examples contain specific data (names, numbers), the model 
+                        may copy them. Use generic placeholders or vary the specifics.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="dynamic-prompts.html" class="related-link">
+                        <span class="related-icon">📋</span>
+                        <div>
+                            <strong>Dynamic Prompts</strong>
+                            <p>Dynamic prompt generation</p>
+                        </div>
+                    </a>
+                    <a href="rag-retrieval.html" class="related-link">
+                        <span class="related-icon">🔍</span>
+                        <div>
+                            <strong>RAG Retrieval</strong>
+                            <p>Similar retrieval patterns</p>
+                        </div>
+                    </a>
+                    <a href="token-budgeting.html" class="related-link">
+                        <span class="related-icon">📊</span>
+                        <div>
+                            <strong>Token Budgeting</strong>
+                            <p>Manage example token usage</p>
+                        </div>
+                    </a>
+                    <a href="persona-switching.html" class="related-link">
+                        <span class="related-icon">🎭</span>
+                        <div>
+                            <strong>Persona Switching</strong>
+                            <p>Combine with persona changes</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

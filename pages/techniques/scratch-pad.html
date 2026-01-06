@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scratch Pad - Context.Guru</title>
+    <meta name="description" content="Learn how to give agents working memory to store intermediate results, plans, and notes.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Scratch Pad</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">📋</span>
+                <div>
+                    <h1>Scratch Pad</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-tool">Tool Context</span>
+                        <span class="technique-category">Memory Patterns</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐ Beginner</dd>
+                    <dt>Context Type</dt>
+                    <dd>Tool Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Multi-step reasoning</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#patterns">Scratch Pad Patterns</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    LLMs have no built-in working memory for multi-step tasks:
+                </p>
+                <ul>
+                    <li><strong>Lost intermediate results</strong> — Tool outputs disappear after they scroll out of context</li>
+                    <li><strong>Re-computation</strong> — The model re-derives information it already calculated</li>
+                    <li><strong>Plan amnesia</strong> — Complex plans are forgotten mid-execution</li>
+                    <li><strong>Cluttered context</strong> — Raw tool outputs take up space even when processed</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <div class="info-box-title">🚫 Anti-Pattern: Memory-less Agents</div>
+                    <p>
+                        Agents without working memory repeat work, lose track of multi-step 
+                        plans, and fail at tasks that require holding information across many turns.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    A <strong>Scratch Pad</strong> is a dedicated area in the agent's state where it 
+                    can write and read notes, plans, and intermediate results. Unlike messages, 
+                    the scratch pad persists outside the conversation and can be structured.
+                </p>
+                
+                <div class="diagram">
+                    <div class="diagram-flow">
+                        <div class="diagram-step">
+                            <span class="step-icon">🔧</span>
+                            <span>Tool Result</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">💾</span>
+                            <span>Save to Pad</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">📋</span>
+                            <span>Inject in Prompt</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Basic Scratch Pad in State</h3>
+                <p>Add a scratch pad to your agent's state:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from typing import TypedDict, Any
+from langchain_core.tools import tool
+
+class AgentState(TypedDict):
+    messages: list
+    scratch_pad: dict[str, Any]  # Working memory
+
+@tool
+def note_to_self(key: str, value: str) -> str:
+    """Save a note for later reference.
+    
+    Use this to remember important information, intermediate results,
+    or plans that you'll need in later steps.
+    
+    Args:
+        key: A short descriptive name for this note
+        value: The content to remember
+    """
+    # Note: In practice, this modifies state via InjectedState
+    return f"✓ Saved note: {key}"
+
+@tool
+def recall_note(key: str) -> str:
+    """Recall a previously saved note.
+    
+    Args:
+        key: The name of the note to recall
+    """
+    # Note: In practice, this reads from InjectedState
+    return f"Note '{key}': [content would be here]"
+
+@tool
+def list_notes() -> str:
+    """List all saved notes."""
+    return "Available notes: [keys would be listed]"</code></pre>
+                </div>
+
+                <h3>Scratch Pad with InjectedState</h3>
+                <p>Properly integrate with LangGraph state:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from typing import Annotated
+from langgraph.prebuilt import InjectedState
+
+@tool
+def save_to_scratch_pad(
+    key: str, 
+    value: str, 
+    state: Annotated[AgentState, InjectedState]
+) -> str:
+    """Save information to the scratch pad.
+    
+    Args:
+        key: Identifier for this piece of information
+        value: The information to save
+    """
+    if "scratch_pad" not in state:
+        state["scratch_pad"] = {}
+    
+    state["scratch_pad"][key] = {
+        "value": value,
+        "saved_at": datetime.now().isoformat()
+    }
+    
+    return f"✓ Saved '{key}' to scratch pad"
+
+@tool
+def read_from_scratch_pad(
+    key: str, 
+    state: Annotated[AgentState, InjectedState]
+) -> str:
+    """Read information from the scratch pad.
+    
+    Args:
+        key: The identifier of the information to retrieve
+    """
+    scratch_pad = state.get("scratch_pad", {})
+    
+    if key not in scratch_pad:
+        return f"No note found for '{key}'. Available: {list(scratch_pad.keys())}"
+    
+    entry = scratch_pad[key]
+    return f"{key}: {entry['value']}"
+
+@tool
+def clear_scratch_pad(
+    key: str = None,
+    state: Annotated[AgentState, InjectedState]
+) -> str:
+    """Clear notes from the scratch pad.
+    
+    Args:
+        key: Specific key to clear, or None to clear all
+    """
+    if key:
+        state.get("scratch_pad", {}).pop(key, None)
+        return f"✓ Cleared '{key}'"
+    else:
+        state["scratch_pad"] = {}
+        return "✓ Cleared all notes"</code></pre>
+                </div>
+
+                <h3>Injecting Scratch Pad into Prompts</h3>
+                <p>Include scratch pad contents in the system prompt:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>def system_prompt_with_scratch_pad(state: AgentState, config) -> str:
+    """Generate system prompt including scratch pad contents."""
+    
+    base = """You are a helpful research assistant.
+
+You have access to a scratch pad for storing intermediate results 
+and notes. Use it to track your progress on complex tasks."""
+
+    # Format scratch pad
+    scratch_pad = state.get("scratch_pad", {})
+    if scratch_pad:
+        notes = "\n".join([
+            f"- {key}: {entry['value'][:200]}..."  # Truncate long values
+            if len(entry['value']) > 200 
+            else f"- {key}: {entry['value']}"
+            for key, entry in scratch_pad.items()
+        ])
+        scratch_section = f"""
+
+## Your Scratch Pad
+{notes}
+"""
+    else:
+        scratch_section = "\n\n## Your Scratch Pad\n(empty)"
+    
+    return base + scratch_section
+
+# Use with create_react_agent
+agent = create_react_agent(
+    model,
+    tools=[save_to_scratch_pad, read_from_scratch_pad, ...],
+    prompt=system_prompt_with_scratch_pad
+)</code></pre>
+                </div>
+
+                <h3>Structured Scratch Pad</h3>
+                <p>Use typed sections for different purposes:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from pydantic import BaseModel
+
+class ScratchPad(BaseModel):
+    """Structured scratch pad with typed sections."""
+    
+    current_plan: list[str] = []  # Step-by-step plan
+    completed_steps: list[str] = []  # What's been done
+    key_findings: dict[str, str] = {}  # Important discoveries
+    open_questions: list[str] = []  # Things to figure out
+    working_data: dict[str, Any] = {}  # Intermediate results
+
+@tool
+def update_plan(
+    steps: list[str],
+    state: Annotated[AgentState, InjectedState]
+) -> str:
+    """Set or update the current plan.
+    
+    Args:
+        steps: List of steps to accomplish the goal
+    """
+    state["scratch_pad"]["current_plan"] = steps
+    return f"✓ Plan updated with {len(steps)} steps"
+
+@tool
+def mark_step_complete(
+    step: str,
+    state: Annotated[AgentState, InjectedState]
+) -> str:
+    """Mark a plan step as complete.
+    
+    Args:
+        step: The step that was completed
+    """
+    pad = state.get("scratch_pad", {})
+    completed = pad.get("completed_steps", [])
+    completed.append(step)
+    pad["completed_steps"] = completed
+    
+    # Remove from current plan if present
+    current = pad.get("current_plan", [])
+    if step in current:
+        current.remove(step)
+    
+    return f"✓ Marked complete: {step}"
+
+@tool
+def record_finding(
+    topic: str,
+    finding: str,
+    state: Annotated[AgentState, InjectedState]
+) -> str:
+    """Record a key finding from research.
+    
+    Args:
+        topic: What the finding is about
+        finding: The actual finding or insight
+    """
+    findings = state.get("scratch_pad", {}).get("key_findings", {})
+    findings[topic] = finding
+    state["scratch_pad"]["key_findings"] = findings
+    
+    return f"✓ Recorded finding about: {topic}"</code></pre>
+                </div>
+            </section>
+
+            <section id="patterns">
+                <h2>Scratch Pad Patterns</h2>
+
+                <div class="example-card">
+                    <h4>📝 The Planning Pad</h4>
+                    <p>For multi-step tasks:</p>
+                    <ul>
+                        <li><code>plan</code>: Current step-by-step plan</li>
+                        <li><code>current_step</code>: Which step we're on</li>
+                        <li><code>completed</code>: Finished steps</li>
+                        <li><code>blockers</code>: Issues encountered</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>🔬 The Research Pad</h4>
+                    <p>For investigation tasks:</p>
+                    <ul>
+                        <li><code>hypothesis</code>: Current theory</li>
+                        <li><code>evidence</code>: Supporting data collected</li>
+                        <li><code>sources</code>: Where information came from</li>
+                        <li><code>conclusions</code>: Validated findings</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>🧮 The Calculation Pad</h4>
+                    <p>For analytical tasks:</p>
+                    <ul>
+                        <li><code>inputs</code>: Raw data collected</li>
+                        <li><code>intermediate</code>: Partial calculations</li>
+                        <li><code>formulas</code>: Methods being used</li>
+                        <li><code>results</code>: Final answers</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>💬 The Context Pad</h4>
+                    <p>For conversation continuity:</p>
+                    <ul>
+                        <li><code>user_preferences</code>: Learned preferences</li>
+                        <li><code>key_facts</code>: Important information</li>
+                        <li><code>pending_actions</code>: Things to follow up on</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Keep Notes Concise</h4>
+                    <p>
+                        Store summaries and key points, not raw data. The scratch pad 
+                        should be easily scannable in the prompt.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Use Descriptive Keys</h4>
+                    <p>
+                        Keys like "note1" are useless. Use descriptive names like 
+                        "user_budget_constraint" or "api_rate_limit".
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Clean Up Regularly</h4>
+                    <p>
+                        Remove outdated or no-longer-relevant notes. Old scratch pad 
+                        entries can confuse the model.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Instruct the Model to Use It</h4>
+                    <p>
+                        Include explicit instructions in your prompt about when and 
+                        how to use the scratch pad.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Don't Over-Rely</h4>
+                    <p>
+                        Some models may save too much or forget to check. Balance 
+                        scratch pad usage with other context techniques.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="semantic-memory.html" class="related-link">
+                        <span class="related-icon">🧠</span>
+                        <div>
+                            <strong>Semantic Memory</strong>
+                            <p>Long-term knowledge storage</p>
+                        </div>
+                    </a>
+                    <a href="summarization.html" class="related-link">
+                        <span class="related-icon">📝</span>
+                        <div>
+                            <strong>Summarization</strong>
+                            <p>Compress before storing</p>
+                        </div>
+                    </a>
+                    <a href="reflection.html" class="related-link">
+                        <span class="related-icon">🪞</span>
+                        <div>
+                            <strong>Reflection</strong>
+                            <p>Think about what to save</p>
+                        </div>
+                    </a>
+                    <a href="dynamic-prompts.html" class="related-link">
+                        <span class="related-icon">📋</span>
+                        <div>
+                            <strong>Dynamic Prompts</strong>
+                            <p>Inject scratch pad into prompt</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

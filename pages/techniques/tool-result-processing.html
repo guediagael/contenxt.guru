@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tool Result Processing - Context.Guru</title>
+    <meta name="description" content="Learn how to transform, summarize, and filter tool outputs before adding them to context.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Tool Result Processing</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">⚙️</span>
+                <div>
+                    <h1>Tool Result Processing</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                        <span class="technique-category">Tool Engineering</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐ Beginner</dd>
+                    <dt>Context Type</dt>
+                    <dd>Life-cycle Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Verbose tool outputs</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#strategies">Processing Strategies</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Tool outputs can be problematic for context management:
+                </p>
+                <ul>
+                    <li><strong>Too verbose</strong> — API responses with hundreds of fields</li>
+                    <li><strong>Irrelevant data</strong> — Metadata, IDs, and fields the model doesn't need</li>
+                    <li><strong>Poor formatting</strong> — Raw JSON that's hard for models to parse</li>
+                    <li><strong>Token explosion</strong> — One tool call consumes thousands of tokens</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <div class="info-box-title">🚫 Anti-Pattern: Raw Tool Dumps</div>
+                    <p>
+                        Dumping raw tool outputs directly into context wastes tokens, 
+                        confuses the model, and can cause "lost in the middle" issues.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Tool Result Processing</strong> transforms, filters, and formats tool 
+                    outputs before they're added to the conversation context.
+                </p>
+                
+                <div class="diagram">
+                    <div class="diagram-flow">
+                        <div class="diagram-step">
+                            <span class="step-icon">🔧</span>
+                            <span>Raw Output</span>
+                            <small>5000 tokens</small>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">⚙️</span>
+                            <span>Process</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">✨</span>
+                            <span>Clean Result</span>
+                            <small>200 tokens</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Basic Truncation</h3>
+                <p>Limit tool output to a maximum size:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>def truncate_tool_output(output: str, max_chars: int = 2000) -> str:
+    """Truncate tool output to reasonable size."""
+    if len(output) <= max_chars:
+        return output
+    
+    return output[:max_chars] + "\n\n[Output truncated. " + \
+           f"{len(output) - max_chars} characters omitted]"
+
+# Apply in tool node
+def process_tool_results(state: AgentState) -> dict:
+    """Process tool results before adding to messages."""
+    messages = state["messages"]
+    
+    processed = []
+    for msg in messages:
+        if msg.type == "tool":
+            # Truncate long outputs
+            content = truncate_tool_output(msg.content)
+            processed.append(ToolMessage(
+                content=content,
+                tool_call_id=msg.tool_call_id
+            ))
+        else:
+            processed.append(msg)
+    
+    return {"messages": processed}</code></pre>
+                </div>
+
+                <h3>Field Filtering</h3>
+                <p>Keep only relevant fields from structured outputs:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>import json
+
+# Define which fields to keep for each tool
+TOOL_FIELD_FILTERS = {
+    "search_web": ["title", "url", "snippet"],
+    "get_user": ["name", "email", "role"],
+    "list_orders": ["order_id", "status", "total", "date"],
+    "get_file_info": ["name", "size", "modified", "path"],
+}
+
+def filter_tool_output(tool_name: str, output: str) -> str:
+    """Filter to keep only relevant fields."""
+    
+    # Get fields to keep
+    keep_fields = TOOL_FIELD_FILTERS.get(tool_name)
+    if not keep_fields:
+        return output  # No filter defined, return as-is
+    
+    try:
+        data = json.loads(output)
+        
+        # Handle list of objects
+        if isinstance(data, list):
+            filtered = [
+                {k: v for k, v in item.items() if k in keep_fields}
+                for item in data
+            ]
+        # Handle single object
+        elif isinstance(data, dict):
+            filtered = {k: v for k, v in data.items() if k in keep_fields}
+        else:
+            return output
+        
+        return json.dumps(filtered, indent=2)
+        
+    except json.JSONDecodeError:
+        return output  # Not JSON, return as-is
+
+# Example
+raw_output = '''
+{
+  "user_id": "abc123",
+  "name": "John Doe",
+  "email": "john@example.com",
+  "role": "admin",
+  "created_at": "2024-01-01T00:00:00Z",
+  "last_login": "2024-03-15T14:30:00Z",
+  "preferences": {"theme": "dark", "notifications": true},
+  "metadata": {"source": "api", "version": 2}
+}
+'''
+# Filtered output: {"name": "John Doe", "email": "john@example.com", "role": "admin"}</code></pre>
+                </div>
+
+                <h3>LLM-Based Summarization</h3>
+                <p>Use an LLM to summarize complex outputs:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>async def summarize_tool_output(
+    tool_name: str,
+    output: str,
+    query: str,
+    model,
+    max_tokens: int = 500
+) -> str:
+    """Summarize tool output keeping only relevant information."""
+    
+    if count_tokens(output) < max_tokens:
+        return output  # Already short enough
+    
+    prompt = f"""Summarize this tool output, keeping only information relevant 
+to the user's query.
+
+User query: {query}
+Tool: {tool_name}
+Output:
+{output}
+
+Provide a concise summary (max {max_tokens} tokens) that:
+1. Answers the user's question if possible
+2. Highlights key data points
+3. Notes if there's more data available
+4. Preserves exact values for important fields"""
+
+    summary = await model.ainvoke([SystemMessage(content=prompt)])
+    return f"[Summarized from {tool_name}]\n{summary.content}"
+
+# Use in tool processing
+async def process_tool_with_summary(
+    tool_msg: ToolMessage,
+    last_query: str,
+    model
+) -> ToolMessage:
+    """Process tool result, summarizing if needed."""
+    
+    if count_tokens(tool_msg.content) > 500:
+        summarized = await summarize_tool_output(
+            tool_name=tool_msg.name,
+            output=tool_msg.content,
+            query=last_query,
+            model=model
+        )
+        return ToolMessage(
+            content=summarized,
+            tool_call_id=tool_msg.tool_call_id
+        )
+    
+    return tool_msg</code></pre>
+                </div>
+
+                <h3>Format Transformation</h3>
+                <p>Convert raw data to readable formats:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>def format_for_readability(tool_name: str, output: str) -> str:
+    """Transform raw output into readable format."""
+    
+    try:
+        data = json.loads(output)
+    except json.JSONDecodeError:
+        return output
+    
+    if tool_name == "search_results":
+        return format_search_results(data)
+    elif tool_name == "list_files":
+        return format_file_list(data)
+    elif tool_name == "get_metrics":
+        return format_metrics(data)
+    else:
+        # Default: pretty print JSON
+        return json.dumps(data, indent=2)
+
+def format_search_results(results: list) -> str:
+    """Format search results as readable list."""
+    formatted = []
+    for i, r in enumerate(results[:5], 1):
+        formatted.append(f"""
+{i}. **{r.get('title', 'Untitled')}**
+   URL: {r.get('url', 'N/A')}
+   {r.get('snippet', '')[:200]}
+""")
+    
+    if len(results) > 5:
+        formatted.append(f"\n... and {len(results) - 5} more results")
+    
+    return "\n".join(formatted)
+
+def format_file_list(files: list) -> str:
+    """Format file listing as a tree."""
+    lines = ["Files:"]
+    for f in files:
+        size = f.get('size', 0)
+        size_str = f"{size / 1024:.1f}KB" if size > 1024 else f"{size}B"
+        lines.append(f"  📄 {f['name']} ({size_str})")
+    return "\n".join(lines)</code></pre>
+                </div>
+            </section>
+
+            <section id="strategies">
+                <h2>Processing Strategies</h2>
+
+                <div class="example-card">
+                    <h4>✂️ Truncation</h4>
+                    <p>Simple character/token limit:</p>
+                    <ul>
+                        <li><strong>Pros:</strong> Fast, predictable</li>
+                        <li><strong>Cons:</strong> May cut important info</li>
+                        <li><strong>Best for:</strong> Logging, debug output</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>🔍 Field Filtering</h4>
+                    <p>Keep only specified fields:</p>
+                    <ul>
+                        <li><strong>Pros:</strong> Precise, no loss of key data</li>
+                        <li><strong>Cons:</strong> Requires knowing field names</li>
+                        <li><strong>Best for:</strong> API responses, structured data</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>📝 Summarization</h4>
+                    <p>LLM-generated summary:</p>
+                    <ul>
+                        <li><strong>Pros:</strong> Intelligent, query-aware</li>
+                        <li><strong>Cons:</strong> Extra LLM call, latency</li>
+                        <li><strong>Best for:</strong> Complex documents, long text</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>📊 Aggregation</h4>
+                    <p>Summarize lists to statistics:</p>
+                    <ul>
+                        <li><strong>Pros:</strong> Compact, highlights patterns</li>
+                        <li><strong>Cons:</strong> Loses individual records</li>
+                        <li><strong>Best for:</strong> Large datasets, lists</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Process at the Right Time</h4>
+                    <p>
+                        Process results before they enter the message history, 
+                        not after. Once in context, they consume tokens.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Preserve Key Values Exactly</h4>
+                    <p>
+                        When summarizing, keep exact values for important fields 
+                        like IDs, prices, and names. Don't paraphrase numbers.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Indicate Truncation</h4>
+                    <p>
+                        Always note when data has been truncated or summarized. 
+                        The model should know it's seeing partial information.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Store Full Results Elsewhere</h4>
+                    <p>
+                        If detailed data might be needed later, store the full 
+                        result in state or scratch pad, and put a summary in context.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Don't Over-Process</h4>
+                    <p>
+                        Some outputs are already concise. Don't add processing 
+                        overhead for small, well-formatted results.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="token-budgeting.html" class="related-link">
+                        <span class="related-icon">📊</span>
+                        <div>
+                            <strong>Token Budgeting</strong>
+                            <p>Budget for tool outputs</p>
+                        </div>
+                    </a>
+                    <a href="summarization.html" class="related-link">
+                        <span class="related-icon">📝</span>
+                        <div>
+                            <strong>Summarization</strong>
+                            <p>Compression techniques</p>
+                        </div>
+                    </a>
+                    <a href="scratch-pad.html" class="related-link">
+                        <span class="related-icon">📋</span>
+                        <div>
+                            <strong>Scratch Pad</strong>
+                            <p>Store full results</p>
+                        </div>
+                    </a>
+                    <a href="error-recovery.html" class="related-link">
+                        <span class="related-icon">🔄</span>
+                        <div>
+                            <strong>Error Recovery</strong>
+                            <p>Handle tool failures</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

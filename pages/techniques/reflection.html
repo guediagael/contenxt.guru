@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reflection - Context.Guru</title>
+    <meta name="description" content="Learn how to have agents analyze their own performance and update their approach.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Reflection</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">🪞</span>
+                <div>
+                    <h1>Reflection</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge advanced">Advanced</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                        <span class="technique-category">Memory Patterns</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐⭐⭐ Advanced</dd>
+                    <dt>Context Type</dt>
+                    <dd>Life-cycle Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Complex, iterative tasks</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#patterns">Reflection Patterns</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Agents often make suboptimal decisions without stepping back to think:
+                </p>
+                <ul>
+                    <li><strong>Tunnel vision</strong> — Keeps trying the same approach that isn't working</li>
+                    <li><strong>Missing the forest</strong> — Gets lost in details, forgets the big picture</li>
+                    <li><strong>No course correction</strong> — Doesn't realize when the approach needs changing</li>
+                    <li><strong>Repeated mistakes</strong> — Same errors across multiple steps</li>
+                </ul>
+                
+                <div class="info-box info">
+                    <div class="info-box-title">💡 Thinking About Thinking</div>
+                    <p>
+                        Reflection is metacognition for agents — the ability to analyze 
+                        their own reasoning and behavior to improve future performance.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Reflection</strong> adds explicit "thinking about thinking" steps where 
+                    the agent evaluates its progress, identifies issues, and adjusts its approach.
+                </p>
+                
+                <div class="diagram">
+                    <div class="diagram-flow">
+                        <div class="diagram-step">
+                            <span class="step-icon">🎯</span>
+                            <span>Act</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">👀</span>
+                            <span>Observe</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🪞</span>
+                            <span>Reflect</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🔄</span>
+                            <span>Adjust</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Step-Based Reflection</h3>
+                <p>Reflect after each significant action:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from pydantic import BaseModel
+
+class Reflection(BaseModel):
+    """Structured reflection output."""
+    what_happened: str
+    did_it_work: bool
+    what_to_do_next: str
+    should_change_approach: bool
+    new_approach: str | None = None
+
+async def reflect_on_action(
+    action: str,
+    result: str,
+    goal: str,
+    model
+) -> Reflection:
+    """Reflect on the outcome of an action."""
+    
+    prompt = f"""Reflect on this action and its result.
+
+Goal: {goal}
+Action taken: {action}
+Result: {result}
+
+Analyze:
+1. What happened as a result of this action?
+2. Did it move us closer to the goal?
+3. What should we do next?
+4. Should we change our overall approach?
+5. If yes, what's the new approach?
+
+Be honest and critical. Don't continue failing approaches."""
+
+    reflection = await model.with_structured_output(Reflection).ainvoke([
+        SystemMessage(content=prompt)
+    ])
+    
+    return reflection
+
+# Use in agent loop
+async def agent_step_with_reflection(state: AgentState, model):
+    # Take action
+    action_result = await take_action(state)
+    
+    # Reflect
+    reflection = await reflect_on_action(
+        action=action_result["action"],
+        result=action_result["result"],
+        goal=state["goal"],
+        model=model
+    )
+    
+    # Update approach if needed
+    if reflection.should_change_approach:
+        state["current_approach"] = reflection.new_approach
+    
+    # Store reflection for context
+    state["last_reflection"] = reflection
+    
+    return state</code></pre>
+                </div>
+
+                <h3>Periodic Reflection</h3>
+                <p>Reflect every N steps or on a schedule:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>class PeriodicReflection(BaseModel):
+    progress_assessment: str
+    what_worked: list[str]
+    what_didnt_work: list[str]
+    key_learnings: list[str]
+    revised_plan: list[str]
+    estimated_steps_remaining: int
+
+async def periodic_reflection(
+    state: AgentState,
+    model
+) -> PeriodicReflection:
+    """Reflect on overall progress periodically."""
+    
+    prompt = f"""You've been working on a task. Step back and reflect on your progress.
+
+Goal: {state['goal']}
+Steps taken so far: {state['step_count']}
+Current approach: {state['current_approach']}
+
+Recent actions and results:
+{format_recent_actions(state['actions'][-5:])}
+
+Provide a comprehensive reflection:
+1. How much progress have you made toward the goal?
+2. What approaches have worked well?
+3. What hasn't worked?
+4. What have you learned?
+5. What's your revised plan from here?
+6. Estimate: how many more steps to complete?"""
+
+    return await model.with_structured_output(PeriodicReflection).ainvoke([
+        SystemMessage(content=prompt)
+    ])
+
+def should_reflect(state: AgentState) -> bool:
+    """Determine if it's time for periodic reflection."""
+    # Every 5 steps
+    if state["step_count"] % 5 == 0:
+        return True
+    # After any failure
+    if state.get("last_action_failed"):
+        return True
+    # If stuck (multiple similar actions)
+    if is_stuck(state["actions"][-3:]):
+        return True
+    return False</code></pre>
+                </div>
+
+                <h3>Self-Critique Pattern</h3>
+                <p>Have the agent critique its own outputs:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>class Critique(BaseModel):
+    rating: int  # 1-10
+    strengths: list[str]
+    weaknesses: list[str]
+    suggestions: list[str]
+    revised_output: str | None
+
+async def self_critique(
+    output: str,
+    task: str,
+    criteria: list[str],
+    model
+) -> Critique:
+    """Have the model critique its own output."""
+    
+    prompt = f"""Critically evaluate this output for the given task.
+
+Task: {task}
+Output to evaluate:
+{output}
+
+Evaluation criteria:
+{chr(10).join(f'- {c}' for c in criteria)}
+
+Be harsh but fair. Identify genuine issues.
+If the output scores below 7, provide a revised version."""
+
+    return await model.with_structured_output(Critique).ainvoke([
+        SystemMessage(content=prompt)
+    ])
+
+# Self-improvement loop
+async def generate_with_reflection(task: str, model, max_iterations: int = 3):
+    """Generate output, critique, and improve iteratively."""
+    
+    # Initial generation
+    output = await model.ainvoke([HumanMessage(content=task)])
+    
+    for i in range(max_iterations):
+        # Self-critique
+        critique = await self_critique(
+            output.content,
+            task,
+            ["accuracy", "completeness", "clarity"],
+            model
+        )
+        
+        if critique.rating >= 8:
+            break
+        
+        if critique.revised_output:
+            output = AIMessage(content=critique.revised_output)
+    
+    return output</code></pre>
+                </div>
+
+                <h3>Inject Reflection into Context</h3>
+                <p>Use reflections to inform future decisions:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>def system_prompt_with_reflections(state: AgentState) -> str:
+    """Include past reflections in prompt."""
+    
+    base = """You are a thoughtful assistant that learns from experience."""
+    
+    reflections = state.get("reflections", [])
+    if reflections:
+        recent = reflections[-3:]  # Last 3 reflections
+        
+        reflection_context = "\n\n## Recent Reflections\n"
+        for r in recent:
+            reflection_context += f"""
+**Step {r['step']}:** {r['what_happened']}
+- Worked: {r['did_it_work']}
+- Learning: {r['key_learning']}
+"""
+        
+        return base + reflection_context + """
+
+Apply these learnings to your current decision."""
+    
+    return base</code></pre>
+                </div>
+            </section>
+
+            <section id="patterns">
+                <h2>Reflection Patterns</h2>
+
+                <div class="example-card">
+                    <h4>🔄 Reflexion Loop</h4>
+                    <p>Generate → Evaluate → Reflect → Retry:</p>
+                    <ul>
+                        <li>Generate initial response</li>
+                        <li>Evaluate against criteria</li>
+                        <li>Reflect on failures</li>
+                        <li>Use reflection to improve retry</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>📋 Plan-Reflect-Act</h4>
+                    <p>Integrate reflection into planning:</p>
+                    <ul>
+                        <li>Make a plan</li>
+                        <li>Execute steps</li>
+                        <li>Reflect on progress</li>
+                        <li>Update plan based on learnings</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>🎭 Critic-Actor</h4>
+                    <p>Separate generation from evaluation:</p>
+                    <ul>
+                        <li>Actor generates outputs</li>
+                        <li>Critic evaluates quality</li>
+                        <li>Actor incorporates feedback</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>📈 Meta-Learning</h4>
+                    <p>Reflect on reflection itself:</p>
+                    <ul>
+                        <li>Track which reflections led to improvement</li>
+                        <li>Learn what makes useful reflections</li>
+                        <li>Improve reflection quality over time</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Be Specific in Reflection Prompts</h4>
+                    <p>
+                        Generic "reflect on this" prompts yield vague reflections. 
+                        Ask specific questions about specific aspects.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Require Actionable Insights</h4>
+                    <p>
+                        Every reflection should produce something usable. 
+                        "That didn't work" is useless without "so I should try X instead."
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Don't Over-Reflect</h4>
+                    <p>
+                        Reflection has a cost (tokens, time). Reflect on significant 
+                        moments, not every tiny step.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Use Structured Output</h4>
+                    <p>
+                        Parse reflections into structured formats so you can actually 
+                        use the insights programmatically.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Avoid Reflection Spirals</h4>
+                    <p>
+                        Limit reflection iterations. An agent can get stuck 
+                        reflecting on reflections indefinitely.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="episodic-memory.html" class="related-link">
+                        <span class="related-icon">📚</span>
+                        <div>
+                            <strong>Episodic Memory</strong>
+                            <p>Store reflections as episodes</p>
+                        </div>
+                    </a>
+                    <a href="scratch-pad.html" class="related-link">
+                        <span class="related-icon">📋</span>
+                        <div>
+                            <strong>Scratch Pad</strong>
+                            <p>Track reflection insights</p>
+                        </div>
+                    </a>
+                    <a href="state-machines.html" class="related-link">
+                        <span class="related-icon">🔄</span>
+                        <div>
+                            <strong>State Machines</strong>
+                            <p>Reflection as a state</p>
+                        </div>
+                    </a>
+                    <a href="interrupts.html" class="related-link">
+                        <span class="related-icon">⏸️</span>
+                        <div>
+                            <strong>Interrupts</strong>
+                            <p>Human-guided reflection</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error Recovery - Context Engineering Guru</title>
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+    <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                Context.Guru
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html" class="active">Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="technique-header">
+        <div class="header-container">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <a href="../catalog.html#tool-engineering">Tool Engineering</a>
+                <span>/</span>
+                <span>Error Recovery</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">🔄</span>
+                <div>
+                    <h1>Error Recovery</h1>
+                    <p class="technique-subtitle">Handle tool failures gracefully with retry strategies, fallbacks, and self-correction</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="technique-content">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h3>Quick Facts</h3>
+                <dl class="facts-list">
+                    <dt>Complexity</dt>
+                    <dd><span class="complexity-badge intermediate">Intermediate</span></dd>
+                    <dt>Context Type</dt>
+                    <dd>Tool Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Building robust agents that handle real-world failures</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h3>Table of Contents</h3>
+                <ul class="toc-list">
+                    <li><a href="#problem">The Problem</a></li>
+                    <li><a href="#solution">The Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#strategies">Recovery Strategies</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-article">
+            <section id="problem">
+                <h2>The Problem</h2>
+                <p>
+                    Tool calls in production environments fail frequently due to:
+                </p>
+                <ul>
+                    <li>Network timeouts and connectivity issues</li>
+                    <li>Rate limiting from external APIs</li>
+                    <li>Invalid inputs or malformed arguments</li>
+                    <li>Service unavailability or degradation</li>
+                    <li>Authentication and permission errors</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <h4>❌ Without Error Recovery</h4>
+                    <p>
+                        A single API timeout causes the entire agent to fail, 
+                        losing all context and requiring the user to start over.
+                    </p>
+                </div>
+
+                <div class="diagram-flow">
+                    <div class="flow-step">
+                        <div class="step-icon">🛠️</div>
+                        <div class="step-label">Tool Call</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step error">
+                        <div class="step-icon">❌</div>
+                        <div class="step-label">Failure</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step error">
+                        <div class="step-icon">💥</div>
+                        <div class="step-label">Agent Crash</div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>The Solution</h2>
+                <p>
+                    <strong>Error Recovery</strong> implements multiple strategies to handle failures gracefully:
+                </p>
+                <ul>
+                    <li><strong>Automatic retry</strong> - Retry transient failures with backoff</li>
+                    <li><strong>Fallback tools</strong> - Use alternative tools when primary fails</li>
+                    <li><strong>Self-correction</strong> - Let the LLM fix its own mistakes</li>
+                    <li><strong>Graceful degradation</strong> - Continue with reduced functionality</li>
+                    <li><strong>Human escalation</strong> - Ask for help when automated recovery fails</li>
+                </ul>
+
+                <div class="diagram-flow">
+                    <div class="flow-step">
+                        <div class="step-icon">🛠️</div>
+                        <div class="step-label">Tool Call</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step warning">
+                        <div class="step-icon">⚠️</div>
+                        <div class="step-label">Error</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="step-icon">🔄</div>
+                        <div class="step-label">Recovery</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step success">
+                        <div class="step-icon">✅</div>
+                        <div class="step-label">Continue</div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Basic Error Handling with Retry</h3>
+                <div class="code-block">
+                    <pre><code class="language-python">from typing import TypedDict
+from langgraph.graph import StateGraph, END
+import time
+
+class AgentState(TypedDict):
+    messages: list
+    tool_call_attempts: dict[str, int]
+    last_error: str | None
+    max_retries: int
+
+def execute_tool_with_retry(state: AgentState) -> dict:
+    """Execute tool call with automatic retry on failure."""
+    messages = state["messages"]
+    last_message = messages[-1]
+    
+    if not last_message.tool_calls:
+        return {}
+    
+    tool_call = last_message.tool_calls[0]
+    tool_name = tool_call["name"]
+    tool_args = tool_call["args"]
+    call_id = tool_call["id"]
+    
+    # Track attempts
+    attempts = state.get("tool_call_attempts", {})
+    current_attempts = attempts.get(call_id, 0)
+    max_retries = state.get("max_retries", 3)
+    
+    try:
+        # Execute the tool
+        result = execute_tool(tool_name, tool_args)
+        
+        return {
+            "messages": [ToolMessage(
+                content=result,
+                tool_call_id=call_id
+            )],
+            "last_error": None,
+            "tool_call_attempts": {**attempts, call_id: 0}
+        }
+        
+    except RetryableError as e:
+        new_attempts = current_attempts + 1
+        
+        if new_attempts < max_retries:
+            # Exponential backoff
+            wait_time = 2 ** current_attempts
+            time.sleep(wait_time)
+            
+            return {
+                "tool_call_attempts": {**attempts, call_id: new_attempts},
+                "last_error": f"Attempt {new_attempts}/{max_retries}: {str(e)}"
+            }
+        else:
+            # Max retries exceeded
+            return {
+                "messages": [ToolMessage(
+                    content=f"ERROR: Tool failed after {max_retries} attempts: {e}",
+                    tool_call_id=call_id
+                )],
+                "last_error": str(e)
+            }
+            
+    except NonRetryableError as e:
+        # Don't retry, return error immediately
+        return {
+            "messages": [ToolMessage(
+                content=f"ERROR: {str(e)}",
+                tool_call_id=call_id
+            )],
+            "last_error": str(e)
+        }
+
+def should_retry(state: AgentState) -> str:
+    """Determine if we should retry or proceed."""
+    if state.get("last_error") and "Attempt" in state.get("last_error", ""):
+        return "retry"
+    return "continue"
+
+# Build graph with retry loop
+graph = StateGraph(AgentState)
+graph.add_node("agent", call_model)
+graph.add_node("tools", execute_tool_with_retry)
+
+graph.set_entry_point("agent")
+graph.add_edge("agent", "tools")
+graph.add_conditional_edges(
+    "tools",
+    should_retry,
+    {
+        "retry": "tools",  # Retry the tool
+        "continue": "agent"  # Go back to agent
+    }
+)
+
+agent = graph.compile()</code></pre>
+                </div>
+
+                <h3>LLM Self-Correction</h3>
+                <div class="code-block">
+                    <pre><code class="language-python">from langchain_core.messages import SystemMessage, HumanMessage
+
+class SelfCorrectingState(TypedDict):
+    messages: list
+    correction_attempts: int
+    max_corrections: int
+
+def handle_tool_error(state: SelfCorrectingState) -> dict:
+    """Let the LLM correct its own tool call errors."""
+    messages = state["messages"]
+    last_message = messages[-1]
+    
+    # Check if last tool result was an error
+    if isinstance(last_message, ToolMessage) and "ERROR:" in last_message.content:
+        correction_attempts = state.get("correction_attempts", 0)
+        max_corrections = state.get("max_corrections", 2)
+        
+        if correction_attempts < max_corrections:
+            # Add correction prompt
+            correction_prompt = HumanMessage(content=f"""
+The previous tool call failed with error:
+{last_message.content}
+
+Please analyze what went wrong and try a different approach.
+Consider:
+1. Were the arguments in the correct format?
+2. Is there an alternative tool that could work?
+3. Do you need to gather more information first?
+
+Try again with a corrected approach.
+""")
+            return {
+                "messages": [correction_prompt],
+                "correction_attempts": correction_attempts + 1
+            }
+    
+    return {}
+
+def call_model_with_error_context(state: SelfCorrectingState) -> dict:
+    """Call model with error context in system prompt."""
+    messages = state["messages"]
+    
+    # Check for recent errors
+    recent_errors = []
+    for msg in messages[-5:]:
+        if isinstance(msg, ToolMessage) and "ERROR:" in msg.content:
+            recent_errors.append(msg.content)
+    
+    # Inject error awareness
+    if recent_errors:
+        error_context = SystemMessage(content=f"""
+Recent errors occurred. Be more careful with:
+{chr(10).join(recent_errors)}
+
+Double-check your tool arguments and consider alternatives.
+""")
+        enhanced_messages = [messages[0], error_context] + messages[1:]
+    else:
+        enhanced_messages = messages
+    
+    response = model.invoke(enhanced_messages)
+    return {"messages": [response]}
+
+# Build self-correcting graph
+graph = StateGraph(SelfCorrectingState)
+graph.add_node("agent", call_model_with_error_context)
+graph.add_node("tools", execute_tools)
+graph.add_node("error_handler", handle_tool_error)
+
+graph.set_entry_point("agent")
+graph.add_edge("agent", "tools")
+graph.add_edge("tools", "error_handler")
+graph.add_edge("error_handler", "agent")
+
+self_correcting_agent = graph.compile()</code></pre>
+                </div>
+            </section>
+
+            <section id="strategies">
+                <h2>Recovery Strategies</h2>
+
+                <h3>1. Fallback Tools</h3>
+                <p>Use alternative tools when the primary option fails.</p>
+                <div class="code-block">
+                    <pre><code class="language-python">class FallbackToolExecutor:
+    """Execute tools with fallback alternatives."""
+    
+    def __init__(self, fallback_mapping: dict[str, list[str]]):
+        """
+        Args:
+            fallback_mapping: Maps primary tool to list of fallback tools
+                e.g., {"web_search": ["cached_search", "manual_lookup"]}
+        """
+        self.fallbacks = fallback_mapping
+    
+    def execute(self, tool_name: str, args: dict) -> dict:
+        """Try primary tool, then fallbacks."""
+        tools_to_try = [tool_name] + self.fallbacks.get(tool_name, [])
+        
+        errors = []
+        for tool in tools_to_try:
+            try:
+                result = get_tool(tool).invoke(args)
+                return {
+                    "success": True,
+                    "tool_used": tool,
+                    "result": result,
+                    "fallback_used": tool != tool_name
+                }
+            except Exception as e:
+                errors.append(f"{tool}: {str(e)}")
+                continue
+        
+        # All tools failed
+        return {
+            "success": False,
+            "errors": errors,
+            "result": f"All tools failed: {'; '.join(errors)}"
+        }
+
+# Usage
+executor = FallbackToolExecutor({
+    "live_stock_price": ["cached_stock_price", "historical_estimate"],
+    "send_email": ["queue_email", "notify_user_to_send_manually"],
+    "database_query": ["replica_query", "cached_result"]
+})
+
+result = executor.execute("live_stock_price", {"symbol": "AAPL"})</code></pre>
+                </div>
+
+                <h3>2. Circuit Breaker Pattern</h3>
+                <p>Prevent cascading failures by temporarily disabling failing tools.</p>
+                <div class="code-block">
+                    <pre><code class="language-python">from datetime import datetime, timedelta
+from enum import Enum
+
+class CircuitState(Enum):
+    CLOSED = "closed"      # Normal operation
+    OPEN = "open"          # Failing, reject calls
+    HALF_OPEN = "half_open"  # Testing recovery
+
+class CircuitBreaker:
+    """Circuit breaker for tool calls."""
+    
+    def __init__(
+        self,
+        failure_threshold: int = 5,
+        recovery_timeout: int = 60,
+        half_open_max_calls: int = 3
+    ):
+        self.failure_threshold = failure_threshold
+        self.recovery_timeout = recovery_timeout
+        self.half_open_max_calls = half_open_max_calls
+        
+        # Track state per tool
+        self.tool_states: dict[str, dict] = {}
+    
+    def _get_state(self, tool_name: str) -> dict:
+        if tool_name not in self.tool_states:
+            self.tool_states[tool_name] = {
+                "state": CircuitState.CLOSED,
+                "failure_count": 0,
+                "last_failure": None,
+                "half_open_calls": 0
+            }
+        return self.tool_states[tool_name]
+    
+    def can_execute(self, tool_name: str) -> tuple[bool, str]:
+        """Check if tool can be executed."""
+        state = self._get_state(tool_name)
+        
+        if state["state"] == CircuitState.CLOSED:
+            return True, "Circuit closed, executing normally"
+        
+        elif state["state"] == CircuitState.OPEN:
+            # Check if recovery timeout passed
+            if datetime.now() - state["last_failure"] > timedelta(seconds=self.recovery_timeout):
+                state["state"] = CircuitState.HALF_OPEN
+                state["half_open_calls"] = 0
+                return True, "Circuit half-open, testing recovery"
+            return False, f"Circuit open, tool {tool_name} temporarily disabled"
+        
+        elif state["state"] == CircuitState.HALF_OPEN:
+            if state["half_open_calls"] < self.half_open_max_calls:
+                return True, "Circuit half-open, allowing test call"
+            return False, "Circuit half-open, max test calls reached"
+    
+    def record_success(self, tool_name: str):
+        """Record successful tool call."""
+        state = self._get_state(tool_name)
+        
+        if state["state"] == CircuitState.HALF_OPEN:
+            state["half_open_calls"] += 1
+            if state["half_open_calls"] >= self.half_open_max_calls:
+                # Recovery successful
+                state["state"] = CircuitState.CLOSED
+                state["failure_count"] = 0
+        else:
+            state["failure_count"] = 0
+    
+    def record_failure(self, tool_name: str):
+        """Record failed tool call."""
+        state = self._get_state(tool_name)
+        state["failure_count"] += 1
+        state["last_failure"] = datetime.now()
+        
+        if state["state"] == CircuitState.HALF_OPEN:
+            # Recovery failed, open circuit again
+            state["state"] = CircuitState.OPEN
+        elif state["failure_count"] >= self.failure_threshold:
+            state["state"] = CircuitState.OPEN
+
+# Usage in tool execution
+circuit_breaker = CircuitBreaker()
+
+def execute_with_circuit_breaker(tool_name: str, args: dict) -> dict:
+    can_execute, reason = circuit_breaker.can_execute(tool_name)
+    
+    if not can_execute:
+        return {
+            "success": False,
+            "error": reason,
+            "circuit_open": True
+        }
+    
+    try:
+        result = execute_tool(tool_name, args)
+        circuit_breaker.record_success(tool_name)
+        return {"success": True, "result": result}
+    except Exception as e:
+        circuit_breaker.record_failure(tool_name)
+        raise</code></pre>
+                </div>
+
+                <h3>3. Human-in-the-Loop Escalation</h3>
+                <p>Escalate to human when automated recovery fails.</p>
+                <div class="code-block">
+                    <pre><code class="language-python">from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import interrupt
+
+class EscalationState(TypedDict):
+    messages: list
+    error_count: int
+    escalation_threshold: int
+    human_response: str | None
+    awaiting_human: bool
+
+def check_escalation_needed(state: EscalationState) -> dict:
+    """Check if we need to escalate to human."""
+    error_count = state.get("error_count", 0)
+    threshold = state.get("escalation_threshold", 3)
+    
+    if error_count >= threshold:
+        return {"awaiting_human": True}
+    return {"awaiting_human": False}
+
+def request_human_help(state: EscalationState) -> dict:
+    """Interrupt and request human assistance."""
+    messages = state["messages"]
+    
+    # Find recent errors
+    recent_errors = []
+    for msg in messages[-10:]:
+        if isinstance(msg, ToolMessage) and "ERROR:" in msg.content:
+            recent_errors.append(msg.content)
+    
+    # Create escalation summary
+    escalation_summary = f"""
+🚨 HUMAN ASSISTANCE NEEDED
+
+The agent has encountered {state['error_count']} errors and cannot proceed.
+
+Recent errors:
+{chr(10).join(recent_errors)}
+
+Original task context:
+{messages[1].content if len(messages) > 1 else 'Unknown'}
+
+Please provide guidance:
+1. Alternative approach to try
+2. Missing information or credentials
+3. Manual action to take
+4. Abort the task
+"""
+    
+    # Use LangGraph interrupt for human-in-the-loop
+    human_response = interrupt(escalation_summary)
+    
+    return {
+        "human_response": human_response,
+        "messages": [HumanMessage(content=f"Human guidance: {human_response}")],
+        "error_count": 0,  # Reset after human intervention
+        "awaiting_human": False
+    }
+
+def route_on_escalation(state: EscalationState) -> str:
+    """Route based on escalation status."""
+    if state.get("awaiting_human"):
+        return "request_human"
+    return "continue"
+
+# Build graph with escalation
+graph = StateGraph(EscalationState)
+graph.add_node("agent", call_model)
+graph.add_node("tools", execute_tools_with_error_tracking)
+graph.add_node("check_escalation", check_escalation_needed)
+graph.add_node("request_human", request_human_help)
+
+graph.set_entry_point("agent")
+graph.add_edge("agent", "tools")
+graph.add_edge("tools", "check_escalation")
+graph.add_conditional_edges(
+    "check_escalation",
+    route_on_escalation,
+    {
+        "request_human": "request_human",
+        "continue": "agent"
+    }
+)
+graph.add_edge("request_human", "agent")
+
+# Compile with checkpointing for interrupt support
+escalating_agent = graph.compile(checkpointer=MemorySaver())</code></pre>
+                </div>
+
+                <h3>4. Graceful Degradation</h3>
+                <p>Continue with reduced functionality when tools fail.</p>
+                <div class="code-block">
+                    <pre><code class="language-python">class DegradedModeState(TypedDict):
+    messages: list
+    available_tools: list[str]
+    degraded_tools: list[str]
+    degradation_notices: list[str]
+
+def execute_with_degradation(state: DegradedModeState) -> dict:
+    """Execute tools with graceful degradation."""
+    messages = state["messages"]
+    last_message = messages[-1]
+    
+    if not last_message.tool_calls:
+        return {}
+    
+    tool_call = last_message.tool_calls[0]
+    tool_name = tool_call["name"]
+    
+    # Check if tool is already marked as degraded
+    if tool_name in state.get("degraded_tools", []):
+        return {
+            "messages": [ToolMessage(
+                content=f"[DEGRADED] {tool_name} is currently unavailable. "
+                       f"Continuing without this capability.",
+                tool_call_id=tool_call["id"]
+            )],
+            "degradation_notices": [f"{tool_name} unavailable"]
+        }
+    
+    try:
+        result = execute_tool(tool_name, tool_call["args"])
+        return {"messages": [ToolMessage(content=result, tool_call_id=tool_call["id"])]}
+        
+    except Exception as e:
+        # Mark tool as degraded
+        return {
+            "messages": [ToolMessage(
+                content=f"[DEGRADED] {tool_name} failed: {e}. "
+                       f"Marking as unavailable for this session.",
+                tool_call_id=tool_call["id"]
+            )],
+            "degraded_tools": [tool_name],
+            "degradation_notices": [f"{tool_name} failed, disabled"]
+        }
+
+def update_system_prompt_for_degradation(state: DegradedModeState) -> dict:
+    """Update system prompt to reflect degraded capabilities."""
+    degraded = state.get("degraded_tools", [])
+    
+    if degraded:
+        degradation_notice = f"""
+⚠️ DEGRADED MODE
+The following tools are currently unavailable: {', '.join(degraded)}
+Adjust your approach accordingly and inform the user of any limitations.
+"""
+        # Prepend to messages
+        return {"degradation_notices": [degradation_notice]}
+    
+    return {}</code></pre>
+                </div>
+
+                <div class="comparison-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Strategy</th>
+                                <th>Best For</th>
+                                <th>Pros</th>
+                                <th>Cons</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Retry with Backoff</td>
+                                <td>Transient failures</td>
+                                <td>Simple, often effective</td>
+                                <td>Delays, may still fail</td>
+                            </tr>
+                            <tr>
+                                <td>Fallback Tools</td>
+                                <td>Critical functionality</td>
+                                <td>High availability</td>
+                                <td>Maintenance overhead</td>
+                            </tr>
+                            <tr>
+                                <td>Circuit Breaker</td>
+                                <td>Failing dependencies</td>
+                                <td>Prevents cascading failures</td>
+                                <td>Complexity</td>
+                            </tr>
+                            <tr>
+                                <td>Human Escalation</td>
+                                <td>Complex/novel failures</td>
+                                <td>Handles edge cases</td>
+                                <td>Latency, human required</td>
+                            </tr>
+                            <tr>
+                                <td>Graceful Degradation</td>
+                                <td>Non-critical features</td>
+                                <td>Always continues</td>
+                                <td>Reduced functionality</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="info-box tip">
+                    <h4>💡 Classify Errors Properly</h4>
+                    <p>
+                        Distinguish between retryable errors (network timeout) and non-retryable 
+                        errors (invalid API key). Only retry what makes sense.
+                    </p>
+                </div>
+
+                <div class="info-box tip">
+                    <h4>💡 Preserve Context Through Failures</h4>
+                    <p>
+                        When retrying or falling back, maintain the conversation context. 
+                        Don't lose what the agent learned before the failure.
+                    </p>
+                </div>
+
+                <div class="info-box warning">
+                    <h4>⚠️ Set Reasonable Limits</h4>
+                    <p>
+                        Infinite retries waste resources and frustrate users. 
+                        Set clear limits and fail gracefully when exceeded.
+                    </p>
+                </div>
+
+                <div class="info-box info">
+                    <h4>ℹ️ Log Everything</h4>
+                    <p>
+                        Detailed error logs help diagnose patterns. Track error types, 
+                        frequencies, and which recovery strategies succeeded.
+                    </p>
+                </div>
+
+                <h3>Error Recovery Checklist</h3>
+                <ul>
+                    <li>✅ Classify errors as retryable vs. non-retryable</li>
+                    <li>✅ Implement exponential backoff for retries</li>
+                    <li>✅ Define fallback strategies for critical tools</li>
+                    <li>✅ Add circuit breakers for external dependencies</li>
+                    <li>✅ Create clear escalation paths to humans</li>
+                    <li>✅ Test failure scenarios explicitly</li>
+                    <li>✅ Monitor and alert on error patterns</li>
+                </ul>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="tool-chaining.html" class="related-card">
+                        <span class="related-icon">🔗</span>
+                        <h4>Tool Chaining</h4>
+                        <p>Handle errors in multi-step workflows</p>
+                    </a>
+                    <a href="reflection.html" class="related-card">
+                        <span class="related-icon">🪞</span>
+                        <h4>Reflection</h4>
+                        <p>Learn from errors to improve future attempts</p>
+                    </a>
+                    <a href="../lifecycle-context.html" class="related-card">
+                        <span class="related-icon">🔄</span>
+                        <h4>Life-cycle Context</h4>
+                        <p>Pre/post hooks for error handling</p>
+                    </a>
+                    <a href="scratch-pad.html" class="related-card">
+                        <span class="related-icon">📋</span>
+                        <h4>Scratch Pad</h4>
+                        <p>Track error state and recovery attempts</p>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>Context.Guru</h4>
+                    <p>Your guide to context engineering for AI agents.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 Context Engineering Guru. Educational resource for AI developers.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

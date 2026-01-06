@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>State Machines - Context Engineering Guru</title>
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+    <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                Context.Guru
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html" class="active">Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="technique-header">
+        <div class="header-container">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <a href="../catalog.html#lifecycle-patterns">Life-cycle Patterns</a>
+                <span>/</span>
+                <span>State Machines</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">🔀</span>
+                <div>
+                    <h1>State Machines</h1>
+                    <p class="technique-subtitle">Manage complex conversation flows with explicit states and transitions</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="technique-content">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h3>Quick Facts</h3>
+                <dl class="facts-list">
+                    <dt>Complexity</dt>
+                    <dd><span class="complexity-badge advanced">Advanced</span></dd>
+                    <dt>Context Type</dt>
+                    <dd>Life-cycle Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Multi-step workflows, form filling, guided processes</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h3>Table of Contents</h3>
+                <ul class="toc-list">
+                    <li><a href="#problem">The Problem</a></li>
+                    <li><a href="#solution">The Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#patterns">State Machine Patterns</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-article">
+            <section id="problem">
+                <h2>The Problem</h2>
+                <p>
+                    Complex agent interactions often involve multi-step workflows where:
+                </p>
+                <ul>
+                    <li>The agent must gather information in a specific order</li>
+                    <li>Different responses are needed based on the current stage</li>
+                    <li>Users may try to skip steps or go back to previous stages</li>
+                    <li>Certain transitions are only valid from specific states</li>
+                    <li>The conversation can branch based on user choices</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <h4>❌ Without State Machines</h4>
+                    <p>
+                        The agent loses track of where it is in the workflow, accepts inputs 
+                        out of order, or asks for information it already has. Users get 
+                        frustrated by repeated questions or invalid options.
+                    </p>
+                </div>
+
+                <div class="diagram-flow">
+                    <div class="flow-step">
+                        <div class="step-icon">👤</div>
+                        <div class="step-label">User Input</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step danger">
+                        <div class="step-icon">❓</div>
+                        <div class="step-label">What stage are we in?</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step danger">
+                        <div class="step-icon">🔄</div>
+                        <div class="step-label">Inconsistent behavior</div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>The Solution</h2>
+                <p>
+                    State machines provide explicit control over conversation flow by 
+                    defining discrete states and valid transitions between them. The 
+                    agent always knows exactly where it is and what actions are valid:
+                </p>
+
+                <div class="state-diagram">
+                    <div class="state-node start">
+                        <span>Start</span>
+                    </div>
+                    <div class="state-arrow">→</div>
+                    <div class="state-node">
+                        <span>Greeting</span>
+                    </div>
+                    <div class="state-arrow">→</div>
+                    <div class="state-node">
+                        <span>Collect Info</span>
+                    </div>
+                    <div class="state-arrow">→</div>
+                    <div class="state-node">
+                        <span>Confirm</span>
+                    </div>
+                    <div class="state-arrow">→</div>
+                    <div class="state-node">
+                        <span>Execute</span>
+                    </div>
+                    <div class="state-arrow">→</div>
+                    <div class="state-node end">
+                        <span>Complete</span>
+                    </div>
+                </div>
+
+                <div class="info-box success">
+                    <h4>✅ Benefits of State Machines</h4>
+                    <ul>
+                        <li><strong>Predictability:</strong> Agent behavior is deterministic based on current state</li>
+                        <li><strong>Validation:</strong> Invalid transitions are caught and handled gracefully</li>
+                        <li><strong>Navigation:</strong> Users can go back, skip ahead (when allowed), or restart</li>
+                        <li><strong>Debugging:</strong> Easy to trace and reproduce issues</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+
+                <h3>Basic State Machine with LangGraph</h3>
+                <pre><code class="language-python">from typing import TypedDict, Annotated, List, Literal
+from langgraph.graph import StateGraph, START, END
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import BaseMessage, HumanMessage, AIMessage, SystemMessage
+from enum import Enum
+import operator
+
+class ConversationState(Enum):
+    GREETING = "greeting"
+    COLLECT_NAME = "collect_name"
+    COLLECT_EMAIL = "collect_email"
+    COLLECT_ISSUE = "collect_issue"
+    CONFIRM = "confirm"
+    SUBMIT = "submit"
+    COMPLETE = "complete"
+
+class FormState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    current_state: ConversationState
+    collected_data: dict
+    validation_errors: List[str]
+
+# State handlers
+def greeting(state: FormState) -> dict:
+    """Initial greeting state."""
+    return {
+        "messages": [AIMessage(content="""
+👋 Welcome to Customer Support!
+
+I'll help you submit a support ticket. I'll need to collect a few details from you.
+
+Let's start - what's your name?
+""")],
+        "current_state": ConversationState.COLLECT_NAME
+    }
+
+
+def collect_name(state: FormState) -> dict:
+    """Collect user's name."""
+    last_message = state['messages'][-1].content.strip()
+    
+    # Validate name
+    if len(last_message) < 2:
+        return {
+            "messages": [AIMessage(content="Please provide a valid name (at least 2 characters).")],
+            "validation_errors": ["Invalid name"]
+        }
+    
+    return {
+        "collected_data": {**state.get('collected_data', {}), "name": last_message},
+        "messages": [AIMessage(content=f"Thanks, {last_message}! What's your email address?")],
+        "current_state": ConversationState.COLLECT_EMAIL,
+        "validation_errors": []
+    }
+
+
+def collect_email(state: FormState) -> dict:
+    """Collect user's email."""
+    import re
+    last_message = state['messages'][-1].content.strip()
+    
+    # Validate email
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    if not re.match(email_pattern, last_message):
+        return {
+            "messages": [AIMessage(content="That doesn't look like a valid email. Please try again.")],
+            "validation_errors": ["Invalid email"]
+        }
+    
+    return {
+        "collected_data": {**state['collected_data'], "email": last_message},
+        "messages": [AIMessage(content="Great! Now please describe your issue in detail.")],
+        "current_state": ConversationState.COLLECT_ISSUE,
+        "validation_errors": []
+    }
+
+
+def collect_issue(state: FormState) -> dict:
+    """Collect issue description."""
+    last_message = state['messages'][-1].content.strip()
+    
+    if len(last_message) < 10:
+        return {
+            "messages": [AIMessage(content="Please provide more detail about your issue (at least 10 characters).")],
+            "validation_errors": ["Description too short"]
+        }
+    
+    data = state['collected_data']
+    return {
+        "collected_data": {**data, "issue": last_message},
+        "messages": [AIMessage(content=f"""
+📋 **Please Confirm Your Ticket**
+
+**Name:** {data['name']}
+**Email:** {data['email']}
+**Issue:** {last_message[:100]}...
+
+Type "confirm" to submit or "edit" to make changes.
+""")],
+        "current_state": ConversationState.CONFIRM,
+        "validation_errors": []
+    }
+
+
+def confirm(state: FormState) -> dict:
+    """Handle confirmation or edit request."""
+    last_message = state['messages'][-1].content.strip().lower()
+    
+    if last_message == "confirm":
+        return {
+            "current_state": ConversationState.SUBMIT
+        }
+    elif last_message == "edit":
+        return {
+            "messages": [AIMessage(content="What would you like to edit? (name/email/issue)")],
+            "current_state": ConversationState.COLLECT_NAME  # Restart collection
+        }
+    else:
+        return {
+            "messages": [AIMessage(content="Please type 'confirm' to submit or 'edit' to make changes.")]
+        }
+
+
+def submit(state: FormState) -> dict:
+    """Submit the ticket."""
+    data = state['collected_data']
+    
+    # In production, actually create the ticket here
+    ticket_id = "TICKET-12345"
+    
+    return {
+        "collected_data": {**data, "ticket_id": ticket_id},
+        "messages": [AIMessage(content=f"""
+✅ **Ticket Submitted Successfully!**
+
+Your ticket ID is: **{ticket_id}**
+
+We'll contact you at {data['email']} within 24 hours.
+
+Is there anything else I can help you with?
+""")],
+        "current_state": ConversationState.COMPLETE
+    }
+
+
+# Build the state machine
+def build_support_form_agent():
+    graph = StateGraph(FormState)
+    
+    # Add all state nodes
+    graph.add_node("greeting", greeting)
+    graph.add_node("collect_name", collect_name)
+    graph.add_node("collect_email", collect_email)
+    graph.add_node("collect_issue", collect_issue)
+    graph.add_node("confirm", confirm)
+    graph.add_node("submit", submit)
+    
+    # Define state routing
+    def route_by_state(state: FormState) -> str:
+        return state['current_state'].value
+    
+    # Start with greeting
+    graph.add_edge(START, "greeting")
+    
+    # Route based on current state
+    graph.add_conditional_edges(
+        "greeting",
+        lambda s: "collect_name",
+        {"collect_name": "collect_name"}
+    )
+    
+    graph.add_conditional_edges(
+        "collect_name",
+        lambda s: "collect_email" if not s.get('validation_errors') else "collect_name",
+        {"collect_email": "collect_email", "collect_name": "collect_name"}
+    )
+    
+    graph.add_conditional_edges(
+        "collect_email",
+        lambda s: "collect_issue" if not s.get('validation_errors') else "collect_email",
+        {"collect_issue": "collect_issue", "collect_email": "collect_email"}
+    )
+    
+    graph.add_conditional_edges(
+        "collect_issue",
+        lambda s: "confirm" if not s.get('validation_errors') else "collect_issue",
+        {"confirm": "confirm", "collect_issue": "collect_issue"}
+    )
+    
+    graph.add_conditional_edges(
+        "confirm",
+        lambda s: s['current_state'].value,
+        {
+            "submit": "submit",
+            "collect_name": "collect_name",
+            "confirm": "confirm"
+        }
+    )
+    
+    graph.add_edge("submit", END)
+    
+    return graph.compile()
+
+
+# Usage
+agent = build_support_form_agent()
+
+result = agent.invoke({
+    "messages": [],
+    "current_state": ConversationState.GREETING,
+    "collected_data": {},
+    "validation_errors": []
+})
+</code></pre>
+
+                <h3>State Machine with Navigation Commands</h3>
+                <pre><code class="language-python">from typing import Optional
+
+class NavigableFormState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    current_state: str
+    previous_states: List[str]  # History stack
+    collected_data: dict
+    
+# Navigation commands users can type
+NAVIGATION_COMMANDS = {
+    "back": "Go to previous step",
+    "restart": "Start over from the beginning",
+    "status": "Show current progress",
+    "help": "Show available commands"
+}
+
+def parse_navigation(message: str) -> Optional[str]:
+    """Check if message is a navigation command."""
+    msg = message.strip().lower()
+    if msg in NAVIGATION_COMMANDS:
+        return msg
+    return None
+
+
+def handle_navigation(state: NavigableFormState, command: str) -> dict:
+    """Handle navigation commands."""
+    if command == "back":
+        if state['previous_states']:
+            prev_state = state['previous_states'][-1]
+            return {
+                "current_state": prev_state,
+                "previous_states": state['previous_states'][:-1],
+                "messages": [AIMessage(content=f"Going back to: {prev_state}")]
+            }
+        else:
+            return {
+                "messages": [AIMessage(content="You're already at the beginning.")]
+            }
+    
+    elif command == "restart":
+        return {
+            "current_state": "greeting",
+            "previous_states": [],
+            "collected_data": {},
+            "messages": [AIMessage(content="Starting over...")]
+        }
+    
+    elif command == "status":
+        data = state['collected_data']
+        progress = []
+        if 'name' in data: progress.append(f"✅ Name: {data['name']}")
+        if 'email' in data: progress.append(f"✅ Email: {data['email']}")
+        if 'issue' in data: progress.append(f"✅ Issue: {data['issue'][:50]}...")
+        
+        return {
+            "messages": [AIMessage(content=f"""
+📊 **Your Progress**
+Current step: {state['current_state']}
+
+{chr(10).join(progress) if progress else "No data collected yet."}
+""")]
+        }
+    
+    elif command == "help":
+        return {
+            "messages": [AIMessage(content=f"""
+🔧 **Available Commands**
+{chr(10).join(f'• **{cmd}**: {desc}' for cmd, desc in NAVIGATION_COMMANDS.items())}
+""")]
+        }
+    
+    return {}
+
+
+def stateful_node(state_name: str, prompt: str, next_state: str, validator=None):
+    """Factory for creating state handler nodes with navigation support."""
+    
+    def handler(state: NavigableFormState) -> dict:
+        last_message = state['messages'][-1].content if state['messages'] else ""
+        
+        # Check for navigation commands
+        nav_command = parse_navigation(last_message)
+        if nav_command:
+            return handle_navigation(state, nav_command)
+        
+        # Validate input if validator provided
+        if validator and last_message:
+            is_valid, error = validator(last_message)
+            if not is_valid:
+                return {
+                    "messages": [AIMessage(content=error)]
+                }
+        
+        # Store data and transition
+        return {
+            "previous_states": state['previous_states'] + [state['current_state']],
+            "current_state": next_state,
+            "messages": [AIMessage(content=prompt)]
+        }
+    
+    return handler
+</code></pre>
+
+                <h3>Branching State Machine</h3>
+                <pre><code class="language-python">class OrderState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    current_state: str
+    order_type: str  # "pickup" or "delivery"
+    order_data: dict
+
+def select_order_type(state: OrderState) -> dict:
+    """Let user choose pickup or delivery."""
+    return {
+        "messages": [AIMessage(content="""
+🍕 **Welcome to Pizza Palace!**
+
+How would you like to receive your order?
+
+1. 🚗 **Pickup** - Come get it yourself
+2. 🚚 **Delivery** - We'll bring it to you
+
+Type "1" or "2" to choose.
+""")],
+        "current_state": "awaiting_type"
+    }
+
+
+def route_order_type(state: OrderState) -> str:
+    """Route to different flows based on order type."""
+    last_msg = state['messages'][-1].content.strip()
+    
+    if last_msg == "1" or "pickup" in last_msg.lower():
+        return "pickup_flow"
+    elif last_msg == "2" or "delivery" in last_msg.lower():
+        return "delivery_flow"
+    else:
+        return "invalid_choice"
+
+
+def pickup_collect_time(state: OrderState) -> dict:
+    """Collect pickup time."""
+    return {
+        "order_type": "pickup",
+        "messages": [AIMessage(content="""
+🚗 **Pickup Selected**
+
+When would you like to pick up your order?
+- Now (ready in 20 min)
+- Later today (specify time)
+""")],
+        "current_state": "pickup_time"
+    }
+
+
+def delivery_collect_address(state: OrderState) -> dict:
+    """Collect delivery address."""
+    return {
+        "order_type": "delivery",
+        "messages": [AIMessage(content="""
+🚚 **Delivery Selected**
+
+Please provide your delivery address:
+""")],
+        "current_state": "delivery_address"
+    }
+
+
+def delivery_collect_instructions(state: OrderState) -> dict:
+    """Collect delivery instructions."""
+    last_msg = state['messages'][-1].content.strip()
+    
+    return {
+        "order_data": {**state.get('order_data', {}), "address": last_msg},
+        "messages": [AIMessage(content="""
+Any special delivery instructions? (gate code, apartment number, etc.)
+Type "none" if no special instructions.
+""")],
+        "current_state": "delivery_instructions"
+    }
+
+
+def build_order_flow():
+    graph = StateGraph(OrderState)
+    
+    # Shared nodes
+    graph.add_node("select_type", select_order_type)
+    graph.add_node("invalid_choice", lambda s: {
+        "messages": [AIMessage(content="Please choose 1 for Pickup or 2 for Delivery.")]
+    })
+    
+    # Pickup flow nodes
+    graph.add_node("pickup_time", pickup_collect_time)
+    graph.add_node("pickup_confirm", lambda s: {
+        "messages": [AIMessage(content="✅ Pickup order confirmed!")]
+    })
+    
+    # Delivery flow nodes
+    graph.add_node("delivery_address", delivery_collect_address)
+    graph.add_node("delivery_instructions", delivery_collect_instructions)
+    graph.add_node("delivery_confirm", lambda s: {
+        "messages": [AIMessage(content="✅ Delivery order confirmed!")]
+    })
+    
+    # Define routing
+    graph.add_edge(START, "select_type")
+    
+    graph.add_conditional_edges(
+        "select_type",
+        route_order_type,
+        {
+            "pickup_flow": "pickup_time",
+            "delivery_flow": "delivery_address",
+            "invalid_choice": "invalid_choice"
+        }
+    )
+    
+    graph.add_edge("invalid_choice", "select_type")
+    
+    # Pickup flow
+    graph.add_edge("pickup_time", "pickup_confirm")
+    graph.add_edge("pickup_confirm", END)
+    
+    # Delivery flow
+    graph.add_edge("delivery_address", "delivery_instructions")
+    graph.add_edge("delivery_instructions", "delivery_confirm")
+    graph.add_edge("delivery_confirm", END)
+    
+    return graph.compile()
+</code></pre>
+            </section>
+
+            <section id="patterns">
+                <h2>State Machine Patterns</h2>
+
+                <div class="comparison-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Pattern</th>
+                                <th>Description</th>
+                                <th>Use Case</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Linear Flow</strong></td>
+                                <td>Sequential states, one after another</td>
+                                <td>Simple forms, tutorials</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Branching Flow</strong></td>
+                                <td>Different paths based on choices</td>
+                                <td>Order types, user preferences</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Loop Flow</strong></td>
+                                <td>States that can repeat</td>
+                                <td>Multi-item entry, validation retries</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Parallel States</strong></td>
+                                <td>Multiple active states simultaneously</td>
+                                <td>Collecting independent data</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Hierarchical States</strong></td>
+                                <td>Nested state machines</td>
+                                <td>Complex multi-level workflows</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Timeout States</strong></td>
+                                <td>Auto-transition after inactivity</td>
+                                <td>Session expiry, reminders</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Loop Pattern: Multi-Item Collection</h3>
+                <pre><code class="language-python">class CartState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    current_state: str
+    cart_items: List[dict]
+    current_item: dict
+
+def add_item(state: CartState) -> dict:
+    """Add item to cart."""
+    return {
+        "messages": [AIMessage(content="""
+What item would you like to add?
+(Type "done" when finished adding items)
+""")],
+        "current_state": "awaiting_item"
+    }
+
+
+def process_item_input(state: CartState) -> str:
+    """Route based on item input."""
+    last_msg = state['messages'][-1].content.strip().lower()
+    
+    if last_msg == "done":
+        return "checkout"
+    else:
+        return "get_quantity"
+
+
+def get_quantity(state: CartState) -> dict:
+    """Get quantity for the item."""
+    item_name = state['messages'][-1].content.strip()
+    
+    return {
+        "current_item": {"name": item_name},
+        "messages": [AIMessage(content=f"How many {item_name}s would you like?")],
+        "current_state": "awaiting_quantity"
+    }
+
+
+def save_item(state: CartState) -> dict:
+    """Save item and loop back."""
+    quantity = int(state['messages'][-1].content.strip())
+    
+    new_item = {**state['current_item'], "quantity": quantity}
+    updated_cart = state.get('cart_items', []) + [new_item]
+    
+    return {
+        "cart_items": updated_cart,
+        "current_item": {},
+        "messages": [AIMessage(content=f"""
+✅ Added {quantity}x {new_item['name']} to cart.
+
+Cart now has {len(updated_cart)} item(s).
+Add another item or type "done" to checkout.
+""")],
+        "current_state": "awaiting_item"  # Loop back
+    }
+
+
+def build_cart_flow():
+    graph = StateGraph(CartState)
+    
+    graph.add_node("add_item", add_item)
+    graph.add_node("get_quantity", get_quantity)
+    graph.add_node("save_item", save_item)
+    graph.add_node("checkout", lambda s: {
+        "messages": [AIMessage(content=f"Proceeding to checkout with {len(s['cart_items'])} items...")]
+    })
+    
+    graph.add_edge(START, "add_item")
+    
+    graph.add_conditional_edges(
+        "add_item",
+        process_item_input,
+        {
+            "checkout": "checkout",
+            "get_quantity": "get_quantity"
+        }
+    )
+    
+    graph.add_edge("get_quantity", "save_item")
+    
+    # Loop back to add_item
+    graph.add_conditional_edges(
+        "save_item",
+        process_item_input,
+        {
+            "checkout": "checkout",
+            "get_quantity": "get_quantity"
+        }
+    )
+    
+    graph.add_edge("checkout", END)
+    
+    return graph.compile()
+</code></pre>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="best-practice">
+                    <h4>✅ Define All Valid Transitions</h4>
+                    <p>
+                        Explicitly define which state transitions are valid. This prevents
+                        unexpected jumps and makes the flow predictable.
+                    </p>
+                    <pre><code class="language-python">VALID_TRANSITIONS = {
+    "greeting": ["collect_name"],
+    "collect_name": ["collect_email", "collect_name"],  # Can retry
+    "collect_email": ["collect_issue", "collect_email"],
+    "collect_issue": ["confirm", "collect_issue"],
+    "confirm": ["submit", "collect_name"],  # Can edit or submit
+    "submit": ["complete"],
+}
+
+def validate_transition(from_state: str, to_state: str) -> bool:
+    return to_state in VALID_TRANSITIONS.get(from_state, [])
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Include Escape Hatches</h4>
+                    <p>
+                        Always allow users to restart, go back, or exit the flow gracefully.
+                    </p>
+                    <pre><code class="language-python">GLOBAL_COMMANDS = {
+    "cancel": "Exit the current flow",
+    "restart": "Start over from the beginning",
+    "help": "Show available options"
+}
+
+# Handle these commands from ANY state
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Persist State for Recovery</h4>
+                    <p>
+                        Save state regularly so users can resume after disconnection or errors.
+                    </p>
+                    <pre><code class="language-python">from langgraph.checkpoint.memory import MemorySaver
+
+# Use a checkpointer to persist state
+memory = MemorySaver()
+agent = graph.compile(checkpointer=memory)
+
+# Resume from any point
+config = {"configurable": {"thread_id": "user_session_123"}}
+result = agent.invoke(new_input, config)
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Show Progress Indicators</h4>
+                    <p>
+                        Let users know where they are in the process and how much is left.
+                    </p>
+                    <pre><code class="language-python">def show_progress(current_state: str, states: list) -> str:
+    current_idx = states.index(current_state)
+    total = len(states)
+    
+    progress = f"Step {current_idx + 1} of {total}"
+    bar = "█" * (current_idx + 1) + "░" * (total - current_idx - 1)
+    
+    return f"{progress} [{bar}]"
+</code></pre>
+                </div>
+
+                <div class="info-box warning">
+                    <h4>⚠️ Common Pitfalls</h4>
+                    <ul>
+                        <li><strong>Too many states:</strong> Keep the state machine simple; complex flows can be split into sub-machines.</li>
+                        <li><strong>Missing error states:</strong> Always have states for handling invalid input or errors.</li>
+                        <li><strong>No timeout handling:</strong> Consider what happens if users abandon mid-flow.</li>
+                        <li><strong>Tight coupling:</strong> State handlers should be independent and testable.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="interrupts.html" class="related-card">
+                        <span class="related-icon">⏸️</span>
+                        <h4>Interrupts</h4>
+                        <p>Pause for human input at critical points</p>
+                    </a>
+                    <a href="pre-model-hooks.html" class="related-card">
+                        <span class="related-icon">⬇️</span>
+                        <h4>Pre-Model Hooks</h4>
+                        <p>Intercept and modify context before model calls</p>
+                    </a>
+                    <a href="scratch-pad.html" class="related-card">
+                        <span class="related-icon">📝</span>
+                        <h4>Scratch Pad</h4>
+                        <p>Working memory for intermediate results</p>
+                    </a>
+                    <a href="episodic-memory.html" class="related-card">
+                        <span class="related-icon">📅</span>
+                        <h4>Episodic Memory</h4>
+                        <p>Remember past interaction experiences</p>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Context.Guru</h4>
+                <p>Master the art of context engineering for AI agents.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Resources</h4>
+                <ul>
+                    <li><a href="../catalog.html">Technique Catalog</a></li>
+                    <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    <li><a href="../what-is-context-engineering.html">Getting Started</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Categories</h4>
+                <ul>
+                    <li><a href="../injection-context.html">Context Injection</a></li>
+                    <li><a href="../context-management.html">Context Management</a></li>
+                    <li><a href="../memory-patterns.html">Memory Patterns</a></li>
+                    <li><a href="../tool-context.html">Tool Engineering</a></li>
+                    <li><a href="../lifecycle-context.html">Life-cycle Patterns</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2025 Context Engineering Guru. Built for the AI agent community.</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

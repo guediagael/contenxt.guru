@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tool Context - Context.Guru</title>
+    <meta name="description" content="Master tool context: what tools can access, produce, and persist across agent execution.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="catalog.html">Technique Catalog</a></li>
+                <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header tool-context-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <span>/</span>
+                <span>Tool Context</span>
+            </nav>
+            <h1>🔧 Tool Context</h1>
+            <p class="hero-subtitle">What tools can access and produce — the persistent context that connects agents to the world.</p>
+            <span class="context-badge persistent">Persistent Context</span>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <section>
+            <h2>Overview</h2>
+            <p>
+                Tools are an agent's interface with the external world. But unlike the model, which 
+                sees only what's in its context window, tools can <strong>read from and write to 
+                persistent storage</strong>. This makes tool context fundamentally different from 
+                model context.
+            </p>
+            <p>
+                Tool context is <strong>persistent</strong> — information accessed or created by tools 
+                can outlive individual model calls and even entire conversations.
+            </p>
+        </section>
+
+        <section>
+            <h2>What Tools Can Access</h2>
+            
+            <div class="access-grid">
+                <div class="access-card">
+                    <div class="access-header">
+                        <span class="access-icon">📝</span>
+                        <h3>State</h3>
+                        <span class="access-badge">Short-term</span>
+                    </div>
+                    <p>
+                        The current conversation state, including message history, scratch pads, 
+                        and accumulated results from previous tool calls.
+                    </p>
+                    <div class="code-block">
+                        <pre><code>@tool
+def get_conversation_summary(state: AgentState) -> str:
+    """Summarize the conversation so far."""
+    messages = state["messages"]
+    return summarize_messages(messages)</code></pre>
+                    </div>
+                </div>
+
+                <div class="access-card">
+                    <div class="access-header">
+                        <span class="access-icon">🗄️</span>
+                        <h3>Store</h3>
+                        <span class="access-badge">Long-term</span>
+                    </div>
+                    <p>
+                        Persistent memory that survives across conversations — user preferences, 
+                        learned facts, and semantic memories.
+                    </p>
+                    <div class="code-block">
+                        <pre><code>@tool
+def remember_preference(
+    key: str, 
+    value: str, 
+    config: RunnableConfig,
+    store: BaseStore
+) -> str:
+    """Save a user preference for future conversations."""
+    user_id = config["configurable"]["user_id"]
+    store.put(("user_prefs", user_id), key, value)
+    return f"Remembered: {key} = {value}"</code></pre>
+                    </div>
+                </div>
+
+                <div class="access-card">
+                    <div class="access-header">
+                        <span class="access-icon">⚡</span>
+                        <h3>Runtime Context</h3>
+                        <span class="access-badge">Ephemeral</span>
+                    </div>
+                    <p>
+                        Request-specific configuration like user ID, API keys, feature flags, 
+                        and environment settings.
+                    </p>
+                    <div class="code-block">
+                        <pre><code>@tool
+def call_external_api(
+    endpoint: str,
+    config: RunnableConfig
+) -> dict:
+    """Call an external API with proper authentication."""
+    api_key = config["configurable"]["api_key"]
+    user_id = config["configurable"]["user_id"]
+    
+    return external_api.call(
+        endpoint,
+        headers={"Authorization": f"Bearer {api_key}"},
+        params={"user": user_id}
+    )</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>The Tool Context Pattern</h2>
+            <p>
+                Making context available to tools requires explicit design. Here's the pattern 
+                used in LangGraph and similar frameworks:
+            </p>
+
+            <div class="pattern-diagram">
+                <div class="pattern-step">
+                    <span class="step-num">1</span>
+                    <div class="step-content">
+                        <h4>Define Tool with Context Parameters</h4>
+                        <p>Declare what context the tool needs in its signature</p>
+                    </div>
+                </div>
+                <div class="pattern-step">
+                    <span class="step-num">2</span>
+                    <div class="step-content">
+                        <h4>Inject Context at Runtime</h4>
+                        <p>The framework provides state, store, and config when the tool is called</p>
+                    </div>
+                </div>
+                <div class="pattern-step">
+                    <span class="step-num">3</span>
+                    <div class="step-content">
+                        <h4>Read and Write as Needed</h4>
+                        <p>Tool uses context to personalize behavior and persist results</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-label">Complete Example: Context-Aware Tool</div>
+                <pre><code>from langchain_core.tools import tool
+from langchain_core.runnables import RunnableConfig
+from langgraph.store.base import BaseStore
+
+@tool
+def search_and_remember(
+    query: str,
+    state: AgentState,
+    config: RunnableConfig,
+    store: BaseStore
+) -> str:
+    """
+    Search for information and remember what the user asked about.
+    Uses state to avoid repeating searches, store to track topics.
+    """
+    # Check if we already searched for this
+    previous_searches = state.get("scratch_pad", {}).get("searches", [])
+    if query in previous_searches:
+        return "Already searched for this. Check previous results."
+    
+    # Get user's expertise level from long-term memory
+    user_id = config["configurable"]["user_id"]
+    expertise = store.get(("user_prefs", user_id), "expertise")
+    
+    # Adjust search based on expertise
+    if expertise == "expert":
+        results = search_technical_docs(query)
+    else:
+        results = search_beginner_docs(query)
+    
+    # Remember this topic in long-term memory
+    topics = store.get(("user_prefs", user_id), "topics") or []
+    topics.append(extract_topic(query))
+    store.put(("user_prefs", user_id), "topics", topics[-10:])  # Keep last 10
+    
+    return format_results(results)</code></pre>
+            </div>
+        </section>
+
+        <section>
+            <h2>Reading vs Writing Context</h2>
+            
+            <div class="rw-comparison">
+                <div class="rw-column">
+                    <h3>📖 Reading Context</h3>
+                    <p>Tools read context to:</p>
+                    <ul>
+                        <li>Personalize results for the user</li>
+                        <li>Access credentials and permissions</li>
+                        <li>Check previous results to avoid duplication</li>
+                        <li>Understand conversation history</li>
+                    </ul>
+                    <div class="rw-example">
+                        <strong>Example:</strong> A search tool reads user expertise level 
+                        to return appropriate complexity results.
+                    </div>
+                </div>
+                
+                <div class="rw-column">
+                    <h3>✍️ Writing Context</h3>
+                    <p>Tools write context to:</p>
+                    <ul>
+                        <li>Save results for future reference</li>
+                        <li>Update user preferences</li>
+                        <li>Record learned information</li>
+                        <li>Accumulate data across steps</li>
+                    </ul>
+                    <div class="rw-example">
+                        <strong>Example:</strong> A feedback tool saves user ratings 
+                        to improve future recommendations.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Best Practices</h2>
+
+            <div class="info-box tip">
+                <div class="info-box-title">💡 Be Explicit About Context Needs</div>
+                <p>
+                    Declare all context dependencies in the tool signature. This makes tools 
+                    easier to test and ensures the framework knows what to inject.
+                </p>
+            </div>
+
+            <div class="info-box tip">
+                <div class="info-box-title">💡 Separate State from Store</div>
+                <p>
+                    Use state for conversation-scoped data (scratch pads, intermediate results). 
+                    Use store for cross-conversation data (preferences, learned facts).
+                </p>
+            </div>
+
+            <div class="info-box tip">
+                <div class="info-box-title">💡 Return Context Updates</div>
+                <p>
+                    When a tool modifies state, return a clear indication of what changed. 
+                    This helps with debugging and lets the model know the update succeeded.
+                </p>
+            </div>
+
+            <div class="info-box warning">
+                <div class="info-box-title">⚠️ Avoid Context Pollution</div>
+                <p>
+                    Don't write ephemeral or request-specific data to long-term store. 
+                    This leads to accumulating garbage that degrades future interactions.
+                </p>
+            </div>
+        </section>
+
+        <section>
+            <h2>Related Techniques</h2>
+            <div class="related-links">
+                <a href="techniques/scratch-pad.html" class="related-card">
+                    <span class="related-icon">📝</span>
+                    <div>
+                        <h4>Scratch Pad</h4>
+                        <p>Working memory for intermediate results</p>
+                    </div>
+                </a>
+                <a href="techniques/semantic-memory.html" class="related-card">
+                    <span class="related-icon">🧠</span>
+                    <div>
+                        <h4>Semantic Memory</h4>
+                        <p>Store and retrieve by meaning</p>
+                    </div>
+                </a>
+                <a href="techniques/tool-chaining.html" class="related-card">
+                    <span class="related-icon">⛓️</span>
+                    <div>
+                        <h4>Tool Chaining</h4>
+                        <p>Pass context between tools</p>
+                    </div>
+                </a>
+                <a href="techniques/error-recovery.html" class="related-card">
+                    <span class="related-icon">🔄</span>
+                    <div>
+                        <h4>Error Recovery</h4>
+                        <p>Handle failures with context</p>
+                    </div>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="catalog.html">Technique Catalog</a></li>
+                        <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="model-context.html">Model Context</a></li>
+                        <li><a href="tool-context.html">Tool Context</a></li>
+                        <li><a href="lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../js/main.js"></script>
+    
+    <style>
+        .tool-context-header {
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.1) 0%, var(--bg-dark) 100%);
+        }
+        
+        .context-badge.persistent {
+            background: var(--tool-context);
+        }
+        
+        .access-grid {
+            display: grid;
+            gap: var(--spacing-xl);
+            margin-top: var(--spacing-xl);
+        }
+        
+        .access-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            border: 1px solid var(--border);
+        }
+        
+        .access-header {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+            flex-wrap: wrap;
+        }
+        
+        .access-icon {
+            font-size: 1.5rem;
+        }
+        
+        .access-header h3 {
+            margin-bottom: 0;
+            flex: 1;
+        }
+        
+        .access-badge {
+            font-size: 0.6875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: var(--spacing-xs) var(--spacing-sm);
+            border-radius: var(--radius-sm);
+            background: var(--tool-context);
+            color: white;
+        }
+        
+        .pattern-diagram {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            margin: var(--spacing-xl) 0;
+        }
+        
+        .pattern-step {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-lg);
+            padding: var(--spacing-md);
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-md);
+            border-left: 4px solid var(--tool-context);
+        }
+        
+        .pattern-step:last-child {
+            margin-bottom: 0;
+        }
+        
+        .step-num {
+            width: 32px;
+            height: 32px;
+            background: var(--tool-context);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        
+        .step-content h4 {
+            margin-bottom: var(--spacing-xs);
+            font-size: 0.9375rem;
+        }
+        
+        .step-content p {
+            margin-bottom: 0;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .rw-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-xl);
+            margin: var(--spacing-xl) 0;
+        }
+        
+        .rw-column {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            border: 1px solid var(--border);
+        }
+        
+        .rw-column h3 {
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .rw-column ul {
+            padding-left: var(--spacing-lg);
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .rw-column li {
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .rw-example {
+            background: var(--bg-dark);
+            padding: var(--spacing-md);
+            border-radius: var(--radius-md);
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .related-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--spacing-md);
+        }
+        
+        .related-card {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            padding: var(--spacing-lg);
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            transition: all var(--transition-fast);
+        }
+        
+        .related-card:hover {
+            border-color: var(--tool-context);
+            transform: translateY(-2px);
+        }
+        
+        .related-icon {
+            font-size: 2rem;
+        }
+        
+        .related-card h4 {
+            margin-bottom: var(--spacing-xs);
+            color: var(--text-primary);
+        }
+        
+        .related-card p {
+            margin-bottom: 0;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        @media (max-width: 768px) {
+            .rw-comparison {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</body>
+</html>

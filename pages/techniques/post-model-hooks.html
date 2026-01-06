@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post-Model Hooks - Context Engineering Guru</title>
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+    <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                Context.Guru
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html" class="active">Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="technique-header">
+        <div class="header-container">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <a href="../catalog.html#lifecycle-patterns">Life-cycle Patterns</a>
+                <span>/</span>
+                <span>Post-Model Hooks</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">⬆️</span>
+                <div>
+                    <h1>Post-Model Hooks</h1>
+                    <p class="technique-subtitle">Validate, transform, and process model outputs before they reach the user or tools</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="technique-content">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h3>Quick Facts</h3>
+                <dl class="facts-list">
+                    <dt>Complexity</dt>
+                    <dd><span class="complexity-badge intermediate">Intermediate</span></dd>
+                    <dt>Context Type</dt>
+                    <dd>Life-cycle Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Need to validate, filter, or transform model outputs</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h3>Table of Contents</h3>
+                <ul class="toc-list">
+                    <li><a href="#problem">The Problem</a></li>
+                    <li><a href="#solution">The Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#hook-types">Hook Types</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-article">
+            <section id="problem">
+                <h2>The Problem</h2>
+                <p>
+                    Model outputs are not always production-ready. Common issues include:
+                </p>
+                <ul>
+                    <li>Responses that violate business rules or content policies</li>
+                    <li>Malformed JSON when structured output was expected</li>
+                    <li>Hallucinated information that needs fact-checking</li>
+                    <li>Tool calls with invalid arguments</li>
+                    <li>Responses that leak sensitive information</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <h4>❌ Without Post-Model Hooks</h4>
+                    <p>
+                        Invalid model outputs go directly to users or downstream systems,
+                        causing errors, poor user experience, or security vulnerabilities.
+                    </p>
+                </div>
+
+                <div class="diagram-flow">
+                    <div class="flow-step">
+                        <div class="step-icon">🤖</div>
+                        <div class="step-label">Model Output</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step danger">
+                        <div class="step-icon">❓</div>
+                        <div class="step-label">No validation</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="step-icon">👤</div>
+                        <div class="step-label">User/System</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step danger">
+                        <div class="step-icon">💥</div>
+                        <div class="step-label">Errors & Issues</div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>The Solution</h2>
+                <p>
+                    Post-model hooks intercept outputs after inference, providing a 
+                    systematic way to validate, transform, and ensure quality before 
+                    outputs reach their destination:
+                </p>
+
+                <div class="diagram-flow">
+                    <div class="flow-step">
+                        <div class="step-icon">🤖</div>
+                        <div class="step-label">Model Output</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step success">
+                        <div class="step-icon">⬆️</div>
+                        <div class="step-label">Post-Model Hooks</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="step-icon">✅</div>
+                        <div class="step-label">Validated Output</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step success">
+                        <div class="step-icon">👤</div>
+                        <div class="step-label">Safe Delivery</div>
+                    </div>
+                </div>
+
+                <div class="info-box success">
+                    <h4>✅ Benefits of Post-Model Hooks</h4>
+                    <ul>
+                        <li><strong>Quality assurance:</strong> Catch and fix issues before they reach users</li>
+                        <li><strong>Safety:</strong> Filter harmful or inappropriate content</li>
+                        <li><strong>Reliability:</strong> Validate structured outputs match expected schemas</li>
+                        <li><strong>Observability:</strong> Log outputs for monitoring and debugging</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+
+                <h3>Basic Post-Model Hook Pipeline</h3>
+                <pre><code class="language-python">from typing import TypedDict, Annotated, List, Optional
+from langgraph.graph import StateGraph, START, END
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import BaseMessage, AIMessage, HumanMessage
+import operator
+import json
+import re
+
+class AgentState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    raw_response: Optional[str]
+    validated_response: Optional[str]
+    validation_errors: List[str]
+    should_retry: bool
+
+def call_model(state: AgentState) -> dict:
+    """Call the LLM and store raw response."""
+    llm = ChatOpenAI(model="gpt-4", temperature=0.7)
+    response = llm.invoke(state['messages'])
+    
+    return {
+        "raw_response": response.content,
+        "messages": [response]
+    }
+
+
+# Post-model hooks
+
+def content_safety_filter(state: AgentState) -> dict:
+    """Filter responses for safety violations."""
+    response = state['raw_response']
+    errors = list(state.get('validation_errors', []))
+    
+    # Check for potentially harmful content
+    blocked_patterns = [
+        r'how to (make|create|build) (a )?(bomb|weapon|explosive)',
+        r'instructions for (hacking|breaking into)',
+        r'(password|credential)s? (are|is):?\s*\S+',
+    ]
+    
+    for pattern in blocked_patterns:
+        if re.search(pattern, response, re.IGNORECASE):
+            errors.append(f"Content safety violation: {pattern}")
+            return {
+                "validated_response": "I can't help with that request.",
+                "validation_errors": errors,
+                "should_retry": False
+            }
+    
+    return {
+        "validated_response": response,
+        "validation_errors": errors
+    }
+
+
+def pii_redaction(state: AgentState) -> dict:
+    """Redact personally identifiable information from responses."""
+    response = state['validated_response']
+    
+    # Patterns for PII
+    patterns = {
+        'ssn': (r'\b\d{3}-\d{2}-\d{4}\b', '[SSN REDACTED]'),
+        'email': (r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b', '[EMAIL REDACTED]'),
+        'phone': (r'\b\d{3}[-.]?\d{3}[-.]?\d{4}\b', '[PHONE REDACTED]'),
+        'credit_card': (r'\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b', '[CC REDACTED]'),
+    }
+    
+    redacted = response
+    for pii_type, (pattern, replacement) in patterns.items():
+        redacted = re.sub(pattern, replacement, redacted)
+    
+    return {"validated_response": redacted}
+
+
+def json_validation(state: AgentState) -> dict:
+    """Validate and repair JSON responses when expected."""
+    response = state['validated_response']
+    errors = list(state.get('validation_errors', []))
+    
+    # Check if response should be JSON (heuristic)
+    if not (response.strip().startswith('{') or response.strip().startswith('[')):
+        return {"validated_response": response, "validation_errors": errors}
+    
+    # Try to extract and validate JSON
+    try:
+        # Find JSON in response (might have markdown code blocks)
+        json_match = re.search(r'```(?:json)?\s*([\s\S]*?)\s*```', response)
+        if json_match:
+            json_str = json_match.group(1)
+        else:
+            json_str = response
+        
+        parsed = json.loads(json_str)
+        # Return clean JSON string
+        return {
+            "validated_response": json.dumps(parsed, indent=2),
+            "validation_errors": errors
+        }
+    except json.JSONDecodeError as e:
+        errors.append(f"JSON validation failed: {str(e)}")
+        return {
+            "validated_response": response,
+            "validation_errors": errors,
+            "should_retry": True  # Signal for retry
+        }
+
+
+def output_logging(state: AgentState) -> dict:
+    """Log outputs for monitoring and analytics."""
+    import logging
+    
+    logger = logging.getLogger("agent.output")
+    
+    log_data = {
+        "response_length": len(state['validated_response']),
+        "has_errors": len(state.get('validation_errors', [])) > 0,
+        "errors": state.get('validation_errors', [])
+    }
+    
+    logger.info(f"Model output: {json.dumps(log_data)}")
+    
+    return {}  # Pass through, no state changes
+
+
+# Build the pipeline
+def build_post_model_pipeline():
+    graph = StateGraph(AgentState)
+    
+    graph.add_node("call_model", call_model)
+    graph.add_node("safety_filter", content_safety_filter)
+    graph.add_node("pii_redaction", pii_redaction)
+    graph.add_node("json_validation", json_validation)
+    graph.add_node("logging", output_logging)
+    
+    graph.add_edge(START, "call_model")
+    graph.add_edge("call_model", "safety_filter")
+    graph.add_edge("safety_filter", "pii_redaction")
+    graph.add_edge("pii_redaction", "json_validation")
+    graph.add_edge("json_validation", "logging")
+    graph.add_edge("logging", END)
+    
+    return graph.compile()
+</code></pre>
+
+                <h3>Schema Validation for Structured Outputs</h3>
+                <pre><code class="language-python">from pydantic import BaseModel, ValidationError
+from typing import Optional, List
+
+# Define expected output schemas
+class ProductRecommendation(BaseModel):
+    product_id: str
+    name: str
+    price: float
+    reason: str
+    confidence: float
+
+class RecommendationResponse(BaseModel):
+    recommendations: List[ProductRecommendation]
+    total_count: int
+    query_understanding: str
+
+
+def schema_validation_hook(state: AgentState, schema: type[BaseModel]) -> dict:
+    """Validate response against a Pydantic schema."""
+    response = state['validated_response']
+    errors = list(state.get('validation_errors', []))
+    
+    try:
+        # Parse JSON from response
+        json_match = re.search(r'```(?:json)?\s*([\s\S]*?)\s*```', response)
+        json_str = json_match.group(1) if json_match else response
+        
+        data = json.loads(json_str)
+        
+        # Validate against schema
+        validated = schema.model_validate(data)
+        
+        return {
+            "validated_response": validated.model_dump_json(indent=2),
+            "validation_errors": errors
+        }
+    
+    except json.JSONDecodeError as e:
+        errors.append(f"JSON parse error: {e}")
+        return {
+            "validated_response": response,
+            "validation_errors": errors,
+            "should_retry": True
+        }
+    
+    except ValidationError as e:
+        # Collect all validation errors
+        for error in e.errors():
+            field = '.'.join(str(loc) for loc in error['loc'])
+            errors.append(f"Schema error in {field}: {error['msg']}")
+        
+        return {
+            "validated_response": response,
+            "validation_errors": errors,
+            "should_retry": True
+        }
+
+
+# Create a specialized hook for product recommendations
+def product_recommendation_validator(state: AgentState) -> dict:
+    return schema_validation_hook(state, RecommendationResponse)
+</code></pre>
+
+                <h3>Retry Loop with Self-Correction</h3>
+                <pre><code class="language-python">from langgraph.graph import StateGraph, START, END
+from langchain_core.messages import SystemMessage
+
+class RetryState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    raw_response: Optional[str]
+    validated_response: Optional[str]
+    validation_errors: List[str]
+    retry_count: int
+    max_retries: int
+    should_retry: bool
+
+def should_retry(state: RetryState) -> str:
+    """Determine if we should retry the model call."""
+    if state['should_retry'] and state['retry_count'] < state['max_retries']:
+        return "retry"
+    return "finish"
+
+
+def prepare_retry(state: RetryState) -> dict:
+    """Prepare context for retry with error feedback."""
+    errors = state['validation_errors']
+    
+    # Add error feedback to help model self-correct
+    error_feedback = SystemMessage(content=f"""
+Your previous response had the following issues:
+{chr(10).join(f'- {e}' for e in errors)}
+
+Please fix these issues and try again. Ensure your response:
+1. Is valid JSON matching the expected schema
+2. Contains no sensitive or harmful content
+3. Addresses the original request accurately
+""")
+    
+    return {
+        "messages": [error_feedback],
+        "retry_count": state['retry_count'] + 1,
+        "validation_errors": [],
+        "should_retry": False
+    }
+
+
+def finalize_response(state: RetryState) -> dict:
+    """Finalize the response, even if validation failed."""
+    if state['validation_errors']:
+        # Return a safe fallback if all retries failed
+        return {
+            "validated_response": json.dumps({
+                "error": "Unable to generate a valid response",
+                "details": state['validation_errors']
+            }, indent=2)
+        }
+    return {}
+
+
+def build_retry_agent():
+    graph = StateGraph(RetryState)
+    
+    graph.add_node("call_model", call_model)
+    graph.add_node("validate", content_safety_filter)
+    graph.add_node("prepare_retry", prepare_retry)
+    graph.add_node("finalize", finalize_response)
+    
+    graph.add_edge(START, "call_model")
+    graph.add_edge("call_model", "validate")
+    
+    # Conditional: retry or finish
+    graph.add_conditional_edges(
+        "validate",
+        should_retry,
+        {
+            "retry": "prepare_retry",
+            "finish": "finalize"
+        }
+    )
+    
+    graph.add_edge("prepare_retry", "call_model")
+    graph.add_edge("finalize", END)
+    
+    return graph.compile()
+
+
+# Usage
+agent = build_retry_agent()
+result = agent.invoke({
+    "messages": [HumanMessage(content="Generate product recommendations as JSON")],
+    "raw_response": None,
+    "validated_response": None,
+    "validation_errors": [],
+    "retry_count": 0,
+    "max_retries": 3,
+    "should_retry": False
+})
+</code></pre>
+
+                <h3>Tool Call Validation</h3>
+                <pre><code class="language-python">from langchain_core.messages import ToolMessage, AIMessage
+from typing import Dict, Any
+
+TOOL_SCHEMAS = {
+    "search_database": {
+        "required": ["query"],
+        "properties": {
+            "query": {"type": "string", "minLength": 1},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+            "filters": {"type": "object"}
+        }
+    },
+    "send_email": {
+        "required": ["to", "subject", "body"],
+        "properties": {
+            "to": {"type": "string", "format": "email"},
+            "subject": {"type": "string", "maxLength": 200},
+            "body": {"type": "string"}
+        }
+    }
+}
+
+
+def validate_tool_calls(state: AgentState) -> dict:
+    """Validate tool calls before execution."""
+    last_message = state['messages'][-1]
+    errors = []
+    
+    if not isinstance(last_message, AIMessage) or not last_message.tool_calls:
+        return {"validation_errors": errors}
+    
+    validated_calls = []
+    
+    for tool_call in last_message.tool_calls:
+        tool_name = tool_call['name']
+        args = tool_call['args']
+        
+        if tool_name not in TOOL_SCHEMAS:
+            errors.append(f"Unknown tool: {tool_name}")
+            continue
+        
+        schema = TOOL_SCHEMAS[tool_name]
+        
+        # Check required fields
+        for required in schema.get('required', []):
+            if required not in args:
+                errors.append(f"Missing required arg '{required}' for {tool_name}")
+        
+        # Validate property types (simplified)
+        for prop, rules in schema.get('properties', {}).items():
+            if prop in args:
+                value = args[prop]
+                
+                if rules.get('type') == 'string' and not isinstance(value, str):
+                    errors.append(f"'{prop}' should be string in {tool_name}")
+                
+                if rules.get('type') == 'integer' and not isinstance(value, int):
+                    errors.append(f"'{prop}' should be integer in {tool_name}")
+                
+                if 'minLength' in rules and len(str(value)) < rules['minLength']:
+                    errors.append(f"'{prop}' too short in {tool_name}")
+        
+        if not errors:
+            validated_calls.append(tool_call)
+    
+    return {
+        "validation_errors": errors,
+        "should_retry": len(errors) > 0
+    }
+</code></pre>
+            </section>
+
+            <section id="hook-types">
+                <h2>Common Post-Model Hook Types</h2>
+
+                <div class="comparison-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Hook Type</th>
+                                <th>Purpose</th>
+                                <th>Example Use Case</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Content Safety</strong></td>
+                                <td>Block harmful or inappropriate content</td>
+                                <td>Filter violence, hate speech, illegal content</td>
+                            </tr>
+                            <tr>
+                                <td><strong>PII Redaction</strong></td>
+                                <td>Remove sensitive personal information</td>
+                                <td>Redact SSNs, emails, credit cards from responses</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Schema Validation</strong></td>
+                                <td>Ensure structured outputs match expected format</td>
+                                <td>Validate JSON responses against Pydantic models</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tool Call Validation</strong></td>
+                                <td>Verify tool calls have valid arguments</td>
+                                <td>Check required fields, types, ranges</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Fact Checking</strong></td>
+                                <td>Verify claims against known data</td>
+                                <td>Cross-reference with database or search</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Response Formatting</strong></td>
+                                <td>Standardize output format</td>
+                                <td>Add headers, format markdown, wrap in templates</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Logging/Metrics</strong></td>
+                                <td>Record outputs for analysis</td>
+                                <td>Track response patterns, latency, errors</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="best-practice">
+                    <h4>✅ Order Hooks Strategically</h4>
+                    <p>
+                        Place safety-critical hooks first, formatting hooks last. 
+                        This ensures unsafe content is caught before any processing.
+                    </p>
+                    <pre><code class="language-python"># Recommended hook order:
+# 1. Safety filter (block harmful content immediately)
+# 2. PII redaction (protect privacy)
+# 3. Schema validation (ensure structure)
+# 4. Business logic validation (custom rules)
+# 5. Formatting (final presentation)
+# 6. Logging (capture final output)
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Provide Clear Error Feedback for Retries</h4>
+                    <p>
+                        When triggering a retry, give the model specific feedback about 
+                        what went wrong so it can self-correct effectively.
+                    </p>
+                    <pre><code class="language-python"># ✅ Good: Specific error feedback
+error_msg = f"""
+Your JSON response was invalid:
+- Missing required field 'product_id' at index 2
+- 'price' must be a number, got string "free"
+Please regenerate with valid JSON.
+"""
+
+# ❌ Bad: Vague error
+error_msg = "Invalid response, try again"
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Set Retry Limits</h4>
+                    <p>
+                        Always cap the number of retries to prevent infinite loops 
+                        and excessive API costs.
+                    </p>
+                    <pre><code class="language-python">MAX_RETRIES = 3
+
+if state['retry_count'] >= MAX_RETRIES:
+    # Return fallback response
+    return {
+        "validated_response": "Unable to generate a valid response.",
+        "should_retry": False
+    }
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Distinguish Recoverable vs Non-Recoverable Errors</h4>
+                    <p>
+                        Some errors can be fixed with retries (schema issues), 
+                        others cannot (safety violations).
+                    </p>
+                    <pre><code class="language-python">def classify_error(error: str) -> str:
+    """Classify error as recoverable or not."""
+    non_recoverable = [
+        "content safety violation",
+        "unauthorized access",
+        "rate limit exceeded"
+    ]
+    
+    for pattern in non_recoverable:
+        if pattern in error.lower():
+            return "non_recoverable"
+    
+    return "recoverable"
+</code></pre>
+                </div>
+
+                <div class="info-box warning">
+                    <h4>⚠️ Common Pitfalls</h4>
+                    <ul>
+                        <li><strong>Over-aggressive filtering:</strong> Too strict filters block legitimate responses.</li>
+                        <li><strong>No fallback:</strong> When validation fails completely, have a safe default response.</li>
+                        <li><strong>Silent failures:</strong> Always log validation failures for debugging.</li>
+                        <li><strong>Expensive validation:</strong> Keep hooks fast to avoid latency overhead.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="pre-model-hooks.html" class="related-card">
+                        <span class="related-icon">⬇️</span>
+                        <h4>Pre-Model Hooks</h4>
+                        <p>Intercept and modify context before model calls</p>
+                    </a>
+                    <a href="error-recovery.html" class="related-card">
+                        <span class="related-icon">🔄</span>
+                        <h4>Error Recovery</h4>
+                        <p>Handle failures with retry and fallback strategies</p>
+                    </a>
+                    <a href="tool-result-processing.html" class="related-card">
+                        <span class="related-icon">🔧</span>
+                        <h4>Tool Result Processing</h4>
+                        <p>Transform and filter tool outputs</p>
+                    </a>
+                    <a href="reflection.html" class="related-card">
+                        <span class="related-icon">🪞</span>
+                        <h4>Reflection</h4>
+                        <p>Self-analysis and improvement patterns</p>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Context.Guru</h4>
+                <p>Master the art of context engineering for AI agents.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Resources</h4>
+                <ul>
+                    <li><a href="../catalog.html">Technique Catalog</a></li>
+                    <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    <li><a href="../what-is-context-engineering.html">Getting Started</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Categories</h4>
+                <ul>
+                    <li><a href="../injection-context.html">Context Injection</a></li>
+                    <li><a href="../context-management.html">Context Management</a></li>
+                    <li><a href="../memory-patterns.html">Memory Patterns</a></li>
+                    <li><a href="../tool-context.html">Tool Engineering</a></li>
+                    <li><a href="../lifecycle-context.html">Life-cycle Patterns</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2025 Context Engineering Guru. Built for the AI agent community.</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Context Engineering - The Definitive Guide for AI Agents</title>
+    <meta name="description" content="Context Engineering is the art of providing the right information to LLMs at the right time. Master the techniques that make AI agents actually work.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="/" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="pages/what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="pages/catalog.html">Technique Catalog</a></li>
+                <li><a href="pages/anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-content">
+                <h1>Context Engineering</h1>
+                <p class="hero-subtitle">The art and science of providing the <strong>right information</strong> to LLMs at the <strong>right time</strong></p>
+                <p class="hero-description">
+                    Most AI agents fail not because of LLM capability, but because they lack the right context. 
+                    This guide teaches you the techniques that separate working agents from broken ones.
+                </p>
+                <div class="hero-cta">
+                    <a href="pages/what-is-context-engineering.html" class="btn btn-primary btn-large">
+                        Start Learning →
+                    </a>
+                    <a href="pages/catalog.html" class="btn btn-secondary btn-large">
+                        Browse Catalog
+                    </a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="agent-loop-diagram">
+                    <div class="loop-step model">
+                        <span class="step-icon">🤖</span>
+                        <span class="step-label">Model Call</span>
+                    </div>
+                    <div class="loop-arrow">→</div>
+                    <div class="loop-step tool">
+                        <span class="step-icon">🔧</span>
+                        <span class="step-label">Tool Execution</span>
+                    </div>
+                    <div class="loop-arrow loop-back">↺</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Key Quote -->
+        <section class="quote-section">
+            <blockquote>
+                "The simplest description of what it takes to build a working AI agent: 
+                <strong>context engineering</strong> — the art of providing all the information 
+                and tools the LLM needs to accomplish a task."
+                <cite>— Andrej Karpathy</cite>
+            </blockquote>
+        </section>
+
+        <!-- Main Categories -->
+        <section class="categories">
+            <div class="section-header">
+                <h2>Three Pillars of Context Engineering</h2>
+                <p>Master these three types of context control to build agents that actually work</p>
+            </div>
+            
+            <div class="category-grid">
+                <a href="pages/model-context.html" class="category-card model-context">
+                    <div class="card-icon">💭</div>
+                    <h3>Model Context</h3>
+                    <p class="context-type">Transient</p>
+                    <p class="card-description">
+                        What goes into each model call: instructions, message history, 
+                        available tools, and response format.
+                    </p>
+                    <ul class="card-features">
+                        <li>System Prompts</li>
+                        <li>Message History</li>
+                        <li>Tool Definitions</li>
+                        <li>Response Format</li>
+                    </ul>
+                    <span class="card-cta">Explore Techniques →</span>
+                </a>
+
+                <a href="pages/tool-context.html" class="category-card tool-context">
+                    <div class="card-icon">🔧</div>
+                    <h3>Tool Context</h3>
+                    <p class="context-type">Persistent</p>
+                    <p class="card-description">
+                        What tools can access and produce: reads from state, 
+                        writes to memory, accesses runtime context.
+                    </p>
+                    <ul class="card-features">
+                        <li>State Access</li>
+                        <li>Memory Writes</li>
+                        <li>External APIs</li>
+                        <li>Runtime Context</li>
+                    </ul>
+                    <span class="card-cta">Explore Techniques →</span>
+                </a>
+
+                <a href="pages/lifecycle-context.html" class="category-card lifecycle-context">
+                    <div class="card-icon">🔄</div>
+                    <h3>Life-cycle Context</h3>
+                    <p class="context-type">Persistent</p>
+                    <p class="card-description">
+                        What happens between model and tool calls: middleware, 
+                        interrupts, and state transformations.
+                    </p>
+                    <ul class="card-features">
+                        <li>Pre/Post Hooks</li>
+                        <li>State Transforms</li>
+                        <li>Interrupts</li>
+                        <li>Middleware</li>
+                    </ul>
+                    <span class="card-cta">Explore Techniques →</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Data Sources -->
+        <section class="data-sources">
+            <div class="section-header">
+                <h2>Data Sources</h2>
+                <p>Where context comes from and how to manage it effectively</p>
+            </div>
+
+            <div class="sources-grid">
+                <div class="source-card">
+                    <div class="source-header">
+                        <span class="source-icon">⚡</span>
+                        <h3>Runtime Context</h3>
+                        <span class="source-badge">Ephemeral</span>
+                    </div>
+                    <p>Information specific to the current request: user session data, 
+                    API keys, environment configuration, and request metadata.</p>
+                    <a href="pages/runtime-context.html" class="source-link">Learn more →</a>
+                </div>
+
+                <div class="source-card">
+                    <div class="source-header">
+                        <span class="source-icon">📝</span>
+                        <h3>State</h3>
+                        <span class="source-badge">Short-term</span>
+                    </div>
+                    <p>Conversation-scoped memory: message history, scratch pads, 
+                    accumulated tool results, and working memory.</p>
+                    <a href="pages/state.html" class="source-link">Learn more →</a>
+                </div>
+
+                <div class="source-card">
+                    <div class="source-header">
+                        <span class="source-icon">🗄️</span>
+                        <h3>Store</h3>
+                        <span class="source-badge">Long-term</span>
+                    </div>
+                    <p>Persistent memory across conversations: user preferences, 
+                    learned behaviors, knowledge bases, and semantic memory.</p>
+                    <a href="pages/store.html" class="source-link">Learn more →</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Technique Catalog Preview -->
+        <section class="catalog-preview">
+            <div class="section-header">
+                <h2>Technique Catalog</h2>
+                <p>22 battle-tested techniques for building effective AI agents</p>
+            </div>
+
+            <div class="techniques-preview">
+                <div class="technique-category">
+                    <h4>📥 Context Injection</h4>
+                    <ul>
+                        <li><a href="pages/techniques/dynamic-prompts.html">Dynamic Prompts</a></li>
+                        <li><a href="pages/techniques/rag-retrieval.html">RAG Retrieval</a></li>
+                        <li><a href="pages/techniques/few-shot-injection.html">Few-shot Injection</a></li>
+                        <li><a href="pages/techniques/persona-switching.html">Persona Switching</a></li>
+                    </ul>
+                </div>
+
+                <div class="technique-category">
+                    <h4>🧹 Context Management</h4>
+                    <ul>
+                        <li><a href="pages/techniques/message-trimming.html">Message Trimming</a></li>
+                        <li><a href="pages/techniques/summarization.html">Summarization</a></li>
+                        <li><a href="pages/techniques/priority-filtering.html">Priority Filtering</a></li>
+                        <li><a href="pages/techniques/token-budgeting.html">Token Budgeting</a></li>
+                    </ul>
+                </div>
+
+                <div class="technique-category">
+                    <h4>💾 Memory Patterns</h4>
+                    <ul>
+                        <li><a href="pages/techniques/scratch-pad.html">Scratch Pad</a></li>
+                        <li><a href="pages/techniques/semantic-memory.html">Semantic Memory</a></li>
+                        <li><a href="pages/techniques/episodic-memory.html">Episodic Memory</a></li>
+                        <li><a href="pages/techniques/reflection.html">Reflection</a></li>
+                    </ul>
+                </div>
+
+                <div class="technique-category">
+                    <h4>🔧 Tool Engineering</h4>
+                    <ul>
+                        <li><a href="pages/techniques/tool-selection.html">Dynamic Tool Selection</a></li>
+                        <li><a href="pages/techniques/tool-result-processing.html">Result Processing</a></li>
+                        <li><a href="pages/techniques/tool-chaining.html">Tool Chaining</a></li>
+                        <li><a href="pages/techniques/error-recovery.html">Error Recovery</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="catalog-cta">
+                <a href="pages/catalog.html" class="btn btn-primary btn-large">
+                    View Full Catalog →
+                </a>
+            </div>
+        </section>
+
+        <!-- Anti-Patterns -->
+        <section class="anti-patterns-preview">
+            <div class="section-header">
+                <h2>Context Anti-Patterns</h2>
+                <p>Common mistakes that break AI agents and how to avoid them</p>
+            </div>
+
+            <div class="anti-patterns-grid">
+                <div class="anti-pattern-card">
+                    <span class="anti-icon">🚫</span>
+                    <h4>Context Overflow</h4>
+                    <p>Stuffing too much into the context window, causing the model to lose focus.</p>
+                </div>
+                <div class="anti-pattern-card">
+                    <span class="anti-icon">🚫</span>
+                    <h4>Stale Context</h4>
+                    <p>Using outdated information that contradicts current state.</p>
+                </div>
+                <div class="anti-pattern-card">
+                    <span class="anti-icon">🚫</span>
+                    <h4>Missing Grounding</h4>
+                    <p>Not providing factual anchors, leading to hallucinations.</p>
+                </div>
+                <div class="anti-pattern-card">
+                    <span class="anti-icon">🚫</span>
+                    <h4>Tool Blindness</h4>
+                    <p>Not giving tools access to necessary context.</p>
+                </div>
+            </div>
+
+            <div class="catalog-cta">
+                <a href="pages/anti-patterns.html" class="btn btn-secondary btn-large">
+                    View All Anti-Patterns →
+                </a>
+            </div>
+        </section>
+
+        <!-- Framework Support -->
+        <section class="frameworks">
+            <div class="section-header">
+                <h2>Framework Examples</h2>
+                <p>Implementations in popular AI frameworks</p>
+            </div>
+
+            <div class="framework-logos">
+                <a href="pages/frameworks/langchain.html" class="framework-card">
+                    <span class="framework-name">🦜 LangChain</span>
+                </a>
+                <a href="pages/frameworks/langgraph.html" class="framework-card">
+                    <span class="framework-name">📊 LangGraph</span>
+                </a>
+                <a href="pages/frameworks/openai.html" class="framework-card">
+                    <span class="framework-name">🤖 OpenAI SDK</span>
+                </a>
+                <a href="pages/frameworks/anthropic.html" class="framework-card">
+                    <span class="framework-name">🧠 Anthropic</span>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="pages/what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="pages/catalog.html">Technique Catalog</a></li>
+                        <li><a href="pages/anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="pages/model-context.html">Model Context</a></li>
+                        <li><a href="pages/tool-context.html">Tool Context</a></li>
+                        <li><a href="pages/lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="js/main.js"></script>
+</body>
+</html>

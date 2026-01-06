@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Tool Selection - Context.Guru</title>
+    <meta name="description" content="Learn how to dynamically control which tools are available based on task phase and context.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Dynamic Tool Selection</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">🔧</span>
+                <div>
+                    <h1>Dynamic Tool Selection</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-model">Model Context</span>
+                        <span class="technique-category">Tool Engineering</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐⭐ Intermediate</dd>
+                    <dt>Context Type</dt>
+                    <dd>Model Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Many tools, phased workflows</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#strategies">Selection Strategies</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Giving agents access to all tools all the time causes problems:
+                </p>
+                <ul>
+                    <li><strong>Tool confusion</strong> — Too many choices leads to poor tool selection</li>
+                    <li><strong>Token waste</strong> — Each tool definition consumes context window</li>
+                    <li><strong>Security risks</strong> — Some tools shouldn't be available in certain contexts</li>
+                    <li><strong>Irrelevant options</strong> — Research tools during checkout, payment tools during onboarding</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <div class="info-box-title">🚫 Anti-Pattern: Tool Blindness</div>
+                    <p>
+                        Loading every possible tool creates a "paradox of choice" where the 
+                        model struggles to pick the right one, or wastes tokens on tool 
+                        definitions that aren't relevant.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Dynamic Tool Selection</strong> filters the available tools based on 
+                    the current context — task phase, user permissions, or detected intent.
+                </p>
+                
+                <div class="diagram">
+                    <div class="diagram-flow">
+                        <div class="diagram-step">
+                            <span class="step-icon">📦</span>
+                            <span>All Tools</span>
+                            <small>20 tools</small>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🎯</span>
+                            <span>Filter</span>
+                            <small>By context</small>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🔧</span>
+                            <span>Active Tools</span>
+                            <small>5 tools</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Phase-Based Tool Selection</h3>
+                <p>Provide different tools for different workflow phases:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from enum import Enum
+from langchain_core.tools import tool
+
+class WorkflowPhase(Enum):
+    RESEARCH = "research"
+    PLANNING = "planning"
+    EXECUTION = "execution"
+    REVIEW = "review"
+
+# Define all tools
+@tool
+def web_search(query: str) -> str:
+    """Search the web for information."""
+    pass
+
+@tool
+def read_document(url: str) -> str:
+    """Read and extract content from a document."""
+    pass
+
+@tool
+def create_plan(goal: str, steps: list[str]) -> str:
+    """Create a structured plan."""
+    pass
+
+@tool
+def execute_code(code: str) -> str:
+    """Execute Python code."""
+    pass
+
+@tool
+def write_file(path: str, content: str) -> str:
+    """Write content to a file."""
+    pass
+
+@tool
+def run_tests(path: str) -> str:
+    """Run tests on code."""
+    pass
+
+# Map phases to tools
+PHASE_TOOLS = {
+    WorkflowPhase.RESEARCH: [web_search, read_document],
+    WorkflowPhase.PLANNING: [create_plan],
+    WorkflowPhase.EXECUTION: [execute_code, write_file],
+    WorkflowPhase.REVIEW: [run_tests, read_document]
+}
+
+def get_tools_for_phase(phase: WorkflowPhase) -> list:
+    """Get available tools for current phase."""
+    return PHASE_TOOLS.get(phase, [])
+
+# Use with dynamic agent creation
+def create_phase_agent(phase: WorkflowPhase, model):
+    tools = get_tools_for_phase(phase)
+    return create_react_agent(model, tools)</code></pre>
+                </div>
+
+                <h3>Permission-Based Tool Filtering</h3>
+                <p>Filter tools based on user permissions:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code># Define tools with permission requirements
+ALL_TOOLS = [
+    {"tool": web_search, "permission": "basic"},
+    {"tool": read_document, "permission": "basic"},
+    {"tool": execute_code, "permission": "developer"},
+    {"tool": write_file, "permission": "developer"},
+    {"tool": delete_file, "permission": "admin"},
+    {"tool": manage_users, "permission": "admin"},
+    {"tool": access_billing, "permission": "finance"},
+]
+
+# Permission hierarchy
+PERMISSION_LEVELS = {
+    "basic": ["basic"],
+    "developer": ["basic", "developer"],
+    "admin": ["basic", "developer", "admin"],
+    "finance": ["basic", "finance"]
+}
+
+def get_tools_for_user(user_role: str) -> list:
+    """Filter tools based on user permissions."""
+    allowed_permissions = PERMISSION_LEVELS.get(user_role, ["basic"])
+    
+    return [
+        t["tool"] for t in ALL_TOOLS 
+        if t["permission"] in allowed_permissions
+    ]
+
+# Use in agent configuration
+def create_user_agent(config: dict, model):
+    user_role = config["configurable"].get("user_role", "basic")
+    tools = get_tools_for_user(user_role)
+    
+    return create_react_agent(model, tools)</code></pre>
+                </div>
+
+                <h3>Intent-Based Tool Selection</h3>
+                <p>Select tools based on detected user intent:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from typing import Literal
+
+# Categorize tools by intent
+INTENT_TOOLS = {
+    "search": [web_search, document_search, code_search],
+    "create": [write_file, create_document, generate_code],
+    "modify": [edit_file, refactor_code, update_document],
+    "analyze": [analyze_code, run_tests, lint_code],
+    "deploy": [build_project, deploy_app, configure_env],
+}
+
+async def classify_intent(
+    message: str, 
+    model
+) -> list[str]:
+    """Classify user intent to determine relevant tools."""
+    
+    prompt = """Classify the user's intent into one or more categories:
+- search: Looking for information
+- create: Making something new
+- modify: Changing existing things
+- analyze: Examining or testing
+- deploy: Publishing or deploying
+
+Message: {message}
+
+Return a list of relevant categories (can be multiple)."""
+
+    response = await model.with_structured_output(list[str]).ainvoke([
+        SystemMessage(content=prompt.format(message=message))
+    ])
+    
+    return response
+
+async def select_tools_by_intent(
+    messages: list,
+    model
+) -> list:
+    """Dynamically select tools based on detected intent."""
+    
+    last_message = messages[-1].content if messages else ""
+    intents = await classify_intent(last_message, model)
+    
+    # Gather tools for all detected intents
+    selected = []
+    for intent in intents:
+        selected.extend(INTENT_TOOLS.get(intent, []))
+    
+    # Remove duplicates while preserving order
+    return list(dict.fromkeys(selected))</code></pre>
+                </div>
+
+                <h3>Context-Aware Tool Wrapper</h3>
+                <p>Wrap the model to dynamically filter tools:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>class DynamicToolModel:
+    """Wrapper that dynamically selects tools based on context."""
+    
+    def __init__(self, model, all_tools: list):
+        self.model = model
+        self.all_tools = all_tools
+    
+    async def invoke(self, messages: list, config: dict):
+        # Determine which tools to use
+        tools = await self.select_tools(messages, config)
+        
+        # Bind selected tools to model
+        bound_model = self.model.bind_tools(tools)
+        
+        # Invoke with selected tools
+        return await bound_model.ainvoke(messages)
+    
+    async def select_tools(self, messages: list, config: dict) -> list:
+        """Override this to implement custom selection logic."""
+        
+        # Example: combine multiple selection strategies
+        tools = set()
+        
+        # 1. Phase-based
+        phase = config.get("phase")
+        if phase:
+            tools.update(get_tools_for_phase(phase))
+        
+        # 2. Permission-based
+        user_role = config.get("user_role")
+        if user_role:
+            tools.update(get_tools_for_user(user_role))
+        
+        # 3. Always-available tools
+        tools.add(help_tool)
+        tools.add(clarify_tool)
+        
+        return list(tools)</code></pre>
+                </div>
+            </section>
+
+            <section id="strategies">
+                <h2>Selection Strategies</h2>
+
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Strategy</th>
+                            <th>When to Use</th>
+                            <th>Example</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Phase-Based</strong></td>
+                            <td>Multi-stage workflows</td>
+                            <td>Research → Plan → Execute → Review</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Permission-Based</strong></td>
+                            <td>Multi-tenant, role-based access</td>
+                            <td>Admin, Developer, Viewer roles</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Intent-Based</strong></td>
+                            <td>Open-ended conversations</td>
+                            <td>Detect "search" vs "create" intent</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Domain-Based</strong></td>
+                            <td>Multi-domain agents</td>
+                            <td>Sales tools, Support tools, Tech tools</td>
+                        </tr>
+                        <tr>
+                            <td><strong>State-Based</strong></td>
+                            <td>Stateful conversations</td>
+                            <td>Cart tools only after adding items</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Keep Core Tools Always Available</h4>
+                    <p>
+                        Some tools (help, clarify, escalate) should always be accessible 
+                        regardless of phase or permissions.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Log Tool Availability</h4>
+                    <p>
+                        Track which tools were available for each interaction. 
+                        This helps debug "why didn't it use X tool?" issues.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Provide Tool Transition Hints</h4>
+                    <p>
+                        When tools are phase-based, tell the model how to move to 
+                        the next phase to unlock more tools.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Fail Gracefully</h4>
+                    <p>
+                        If a needed tool isn't available, help the model explain 
+                        why and what's needed to access it.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Don't Over-Restrict</h4>
+                    <p>
+                        Too few tools can make the agent useless. Balance 
+                        focus with capability.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="tool-result-processing.html" class="related-link">
+                        <span class="related-icon">⚙️</span>
+                        <div>
+                            <strong>Tool Result Processing</strong>
+                            <p>Process tool outputs</p>
+                        </div>
+                    </a>
+                    <a href="state-machines.html" class="related-link">
+                        <span class="related-icon">🔄</span>
+                        <div>
+                            <strong>State Machines</strong>
+                            <p>Phase-based tool control</p>
+                        </div>
+                    </a>
+                    <a href="token-budgeting.html" class="related-link">
+                        <span class="related-icon">📊</span>
+                        <div>
+                            <strong>Token Budgeting</strong>
+                            <p>Save tokens on tool defs</p>
+                        </div>
+                    </a>
+                    <a href="persona-switching.html" class="related-link">
+                        <span class="related-icon">🎭</span>
+                        <div>
+                            <strong>Persona Switching</strong>
+                            <p>Match tools to persona</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

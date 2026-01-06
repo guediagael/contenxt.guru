@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technique Catalog - Context.Guru</title>
+    <meta name="description" content="A comprehensive catalog of context engineering techniques for building effective AI agents.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="catalog.html" class="active">Technique Catalog</a></li>
+                <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <span>/</span>
+                <span>Technique Catalog</span>
+            </nav>
+            <h1>Technique Catalog</h1>
+            <p class="hero-subtitle">22 battle-tested techniques for building AI agents that actually work. Organized by category and complexity.</p>
+        </div>
+    </header>
+
+    <main class="page-content catalog-page">
+        <!-- Filter/Navigation -->
+        <div class="catalog-nav">
+            <div class="catalog-filters">
+                <button class="filter-btn active" data-filter="all">All Techniques</button>
+                <button class="filter-btn" data-filter="injection">Context Injection</button>
+                <button class="filter-btn" data-filter="management">Context Management</button>
+                <button class="filter-btn" data-filter="memory">Memory Patterns</button>
+                <button class="filter-btn" data-filter="tools">Tool Engineering</button>
+                <button class="filter-btn" data-filter="lifecycle">Life-cycle</button>
+            </div>
+        </div>
+
+        <!-- Context Injection Techniques -->
+        <section class="technique-section" data-category="injection">
+            <div class="section-header-left">
+                <h2>📥 Context Injection</h2>
+                <p>Techniques for dynamically inserting relevant information into the model's context</p>
+            </div>
+
+            <div class="technique-card-full" id="dynamic-prompts">
+                <div class="technique-header">
+                    <h3>Dynamic Prompts</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-model">Model Context</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Generate system prompts dynamically based on runtime context, user state, or conversation history.
+                </p>
+                <div class="technique-details">
+                    <div class="detail-section">
+                        <h4>Problem</h4>
+                        <p>Static prompts can't adapt to different users, scenarios, or accumulated context during a conversation.</p>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Solution</h4>
+                        <p>Use template systems or functions that generate prompts on-the-fly, pulling in relevant data from state, store, or runtime context.</p>
+                    </div>
+                    <div class="code-block">
+                        <pre><code>from langgraph.prebuilt.chat_agent_executor import AgentState
+
+@dynamic_prompt
+def system_prompt(state: AgentState, config: RunnableConfig) -> str:
+    user_prefs = get_user_preferences(config)
+    recent_context = summarize_recent_messages(state.messages[-10:])
+    
+    return f"""You are a helpful assistant.
+    
+User Preferences: {user_prefs}
+Recent Context: {recent_context}
+Current Task: Help the user with their request."""</code></pre>
+                    </div>
+                    <div class="detail-section">
+                        <h4>When to Use</h4>
+                        <ul>
+                            <li>When prompts need user-specific customization</li>
+                            <li>When context accumulates over a conversation</li>
+                            <li>When different scenarios require different instructions</li>
+                        </ul>
+                    </div>
+                </div>
+                <a href="techniques/dynamic-prompts.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="rag-retrieval">
+                <div class="technique-header">
+                    <h3>RAG Retrieval</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-model">Model Context</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Retrieve relevant documents or knowledge chunks and inject them into the context before model calls.
+                </p>
+                <div class="technique-details">
+                    <div class="detail-section">
+                        <h4>Problem</h4>
+                        <p>LLMs have knowledge cutoffs and can't access private or specialized information.</p>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Solution</h4>
+                        <p>Use vector search or other retrieval methods to find relevant documents, then include them in the prompt.</p>
+                    </div>
+                    <div class="code-block">
+                        <pre><code>@wrap_model_call
+async def inject_knowledge(messages: list, config: RunnableConfig):
+    # Extract the latest user query
+    query = messages[-1].content
+    
+    # Retrieve relevant documents
+    docs = await vector_store.similarity_search(query, k=5)
+    
+    # Create context injection message
+    knowledge_context = SystemMessage(
+        content=f"Relevant knowledge:\n\n{format_docs(docs)}"
+    )
+    
+    # Insert before the last user message
+    return messages[:-1] + [knowledge_context, messages[-1]]</code></pre>
+                    </div>
+                    <div class="detail-section">
+                        <h4>When to Use</h4>
+                        <ul>
+                            <li>When the model needs access to private knowledge bases</li>
+                            <li>When up-to-date information is required</li>
+                            <li>When domain-specific accuracy is critical</li>
+                        </ul>
+                    </div>
+                </div>
+                <a href="techniques/rag-retrieval.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="few-shot-injection">
+                <div class="technique-header">
+                    <h3>Few-shot Injection</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-model">Model Context</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Dynamically select and inject relevant examples based on the current task or query.
+                </p>
+                <div class="technique-details">
+                    <div class="detail-section">
+                        <h4>Problem</h4>
+                        <p>Static few-shot examples may not be relevant to every query, wasting tokens or providing misleading guidance.</p>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Solution</h4>
+                        <p>Maintain a library of examples and retrieve the most relevant ones based on semantic similarity to the current query.</p>
+                    </div>
+                </div>
+                <a href="techniques/few-shot-injection.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="persona-switching">
+                <div class="technique-header">
+                    <h3>Persona Switching</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-model">Model Context</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Dynamically change the agent's persona and instructions based on the current task phase or user needs.
+                </p>
+                <a href="techniques/persona-switching.html" class="technique-link">Full Guide →</a>
+            </div>
+        </section>
+
+        <!-- Context Management Techniques -->
+        <section class="technique-section" data-category="management">
+            <div class="section-header-left">
+                <h2>🧹 Context Management</h2>
+                <p>Techniques for keeping context focused and within limits</p>
+            </div>
+
+            <div class="technique-card-full" id="message-trimming">
+                <div class="technique-header">
+                    <h3>Message Trimming</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Remove older messages from history when approaching context window limits.
+                </p>
+                <div class="technique-details">
+                    <div class="detail-section">
+                        <h4>Problem</h4>
+                        <p>Long conversations exceed the context window, causing errors or truncation.</p>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Solution</h4>
+                        <p>Implement a sliding window that removes the oldest messages while preserving the system prompt and recent context.</p>
+                    </div>
+                    <div class="code-block">
+                        <pre><code>def trim_messages(messages: list, max_tokens: int = 8000) -> list:
+    # Always keep the system message
+    system_msg = messages[0] if messages[0].type == "system" else None
+    conversation = messages[1:] if system_msg else messages
+    
+    # Keep removing oldest messages until under limit
+    while count_tokens(conversation) > max_tokens and len(conversation) > 2:
+        conversation = conversation[2:]  # Remove oldest Q&A pair
+    
+    return [system_msg] + conversation if system_msg else conversation</code></pre>
+                    </div>
+                </div>
+                <a href="techniques/message-trimming.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="summarization">
+                <div class="technique-header">
+                    <h3>Conversation Summarization</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Replace older conversation history with a concise summary to preserve context while saving tokens.
+                </p>
+                <div class="technique-details">
+                    <div class="detail-section">
+                        <h4>Problem</h4>
+                        <p>Simple trimming loses important context from earlier in the conversation.</p>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Solution</h4>
+                        <p>Periodically summarize older messages and replace them with the summary, preserving key information.</p>
+                    </div>
+                </div>
+                <a href="techniques/summarization.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="priority-filtering">
+                <div class="technique-header">
+                    <h3>Priority Filtering</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge advanced">Advanced</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Score and rank context items by relevance to the current query, keeping only the most important.
+                </p>
+                <a href="techniques/priority-filtering.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="token-budgeting">
+                <div class="technique-header">
+                    <h3>Token Budgeting</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge advanced">Advanced</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Allocate specific token budgets to different context components and enforce limits.
+                </p>
+                <a href="techniques/token-budgeting.html" class="technique-link">Full Guide →</a>
+            </div>
+        </section>
+
+        <!-- Memory Patterns -->
+        <section class="technique-section" data-category="memory">
+            <div class="section-header-left">
+                <h2>💾 Memory Patterns</h2>
+                <p>Techniques for persisting and recalling information across agent steps</p>
+            </div>
+
+            <div class="technique-card-full" id="scratch-pad">
+                <div class="technique-header">
+                    <h3>Scratch Pad</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-tool">Tool Context</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Give the agent a working memory area to store intermediate results, plans, and notes.
+                </p>
+                <div class="technique-details">
+                    <div class="detail-section">
+                        <h4>Problem</h4>
+                        <p>Agents lose track of intermediate results and have to re-derive information repeatedly.</p>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Solution</h4>
+                        <p>Add a scratch pad to the agent's state where it can write and read notes, plans, and intermediate results.</p>
+                    </div>
+                    <div class="code-block">
+                        <pre><code>class AgentState(TypedDict):
+    messages: list[AnyMessage]
+    scratch_pad: dict[str, Any]  # Working memory
+
+@tool
+def note_to_self(key: str, value: str, state: AgentState) -> str:
+    """Save a note for later reference."""
+    state["scratch_pad"][key] = value
+    return f"Noted: {key}"
+
+@tool
+def recall_note(key: str, state: AgentState) -> str:
+    """Recall a previously saved note."""
+    return state["scratch_pad"].get(key, "Note not found")</code></pre>
+                    </div>
+                </div>
+                <a href="techniques/scratch-pad.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="semantic-memory">
+                <div class="technique-header">
+                    <h3>Semantic Memory</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-tool">Tool Context</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Store and retrieve information based on meaning rather than exact keywords.
+                </p>
+                <a href="techniques/semantic-memory.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="episodic-memory">
+                <div class="technique-header">
+                    <h3>Episodic Memory</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge advanced">Advanced</span>
+                        <span class="technique-badge context-tool">Tool Context</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Remember specific past interactions and experiences to inform future behavior.
+                </p>
+                <a href="techniques/episodic-memory.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="reflection">
+                <div class="technique-header">
+                    <h3>Reflection</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge advanced">Advanced</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Periodically have the agent analyze its own performance and update its approach.
+                </p>
+                <a href="techniques/reflection.html" class="technique-link">Full Guide →</a>
+            </div>
+        </section>
+
+        <!-- Tool Engineering -->
+        <section class="technique-section" data-category="tools">
+            <div class="section-header-left">
+                <h2>🔧 Tool Engineering</h2>
+                <p>Techniques for managing tool availability and execution context</p>
+            </div>
+
+            <div class="technique-card-full" id="dynamic-tool-selection">
+                <div class="technique-header">
+                    <h3>Dynamic Tool Selection</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-model">Model Context</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Change which tools are available based on the current task phase or conversation state.
+                </p>
+                <div class="technique-details">
+                    <div class="detail-section">
+                        <h4>Problem</h4>
+                        <p>Too many tools overwhelm the model; irrelevant tools waste tokens and cause confusion.</p>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Solution</h4>
+                        <p>Dynamically filter the available tools based on the current state, task phase, or user permissions.</p>
+                    </div>
+                </div>
+                <a href="techniques/tool-selection.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="tool-result-processing">
+                <div class="technique-header">
+                    <h3>Tool Result Processing</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Transform, summarize, or filter tool outputs before they're added to context.
+                </p>
+                <a href="techniques/tool-result-processing.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="tool-chaining">
+                <div class="technique-header">
+                    <h3>Tool Chaining</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-tool">Tool Context</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Design tools that can pass context to each other for multi-step operations.
+                </p>
+                <a href="techniques/tool-chaining.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="error-recovery">
+                <div class="technique-header">
+                    <h3>Error Recovery</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Handle tool failures gracefully and provide helpful context for retry attempts.
+                </p>
+                <a href="techniques/error-recovery.html" class="technique-link">Full Guide →</a>
+            </div>
+        </section>
+
+        <!-- Life-cycle Techniques -->
+        <section class="technique-section" data-category="lifecycle">
+            <div class="section-header-left">
+                <h2>🔄 Life-cycle Patterns</h2>
+                <p>Techniques for intercepting and transforming context during agent execution</p>
+            </div>
+
+            <div class="technique-card-full" id="pre-model-hooks">
+                <div class="technique-header">
+                    <h3>Pre-Model Hooks</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Intercept and modify context immediately before each model call.
+                </p>
+                <div class="technique-details">
+                    <div class="detail-section">
+                        <h4>Problem</h4>
+                        <p>You need to inject context, validate inputs, or transform messages right before the model sees them.</p>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Solution</h4>
+                        <p>Use middleware or hooks that run before each model invocation to prepare the context.</p>
+                    </div>
+                    <div class="code-block">
+                        <pre><code>@wrap_model_call
+async def pre_model_hook(messages: list, config: RunnableConfig):
+    # Inject current timestamp
+    timestamp_msg = SystemMessage(
+        content=f"Current time: {datetime.now().isoformat()}"
+    )
+    
+    # Inject user context from runtime config
+    user_id = config.get("user_id")
+    user_context = await get_user_context(user_id)
+    
+    context_msg = SystemMessage(
+        content=f"User context: {user_context}"
+    )
+    
+    return [messages[0], timestamp_msg, context_msg] + messages[1:]</code></pre>
+                    </div>
+                </div>
+                <a href="techniques/pre-model-hooks.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="post-model-hooks">
+                <div class="technique-header">
+                    <h3>Post-Model Hooks</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Process and potentially modify model outputs before they're added to state.
+                </p>
+                <a href="techniques/post-model-hooks.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="interrupts">
+                <div class="technique-header">
+                    <h3>Interrupts & Human-in-the-Loop</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge advanced">Advanced</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Pause agent execution to request human input, approval, or course correction.
+                </p>
+                <a href="techniques/interrupts.html" class="technique-link">Full Guide →</a>
+            </div>
+
+            <div class="technique-card-full" id="state-machines">
+                <div class="technique-header">
+                    <h3>State Machines</h3>
+                    <div class="technique-badges">
+                        <span class="technique-badge advanced">Advanced</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                    </div>
+                </div>
+                <p class="technique-summary">
+                    Define explicit states and transitions to control context flow through complex workflows.
+                </p>
+                <a href="techniques/state-machines.html" class="technique-link">Full Guide →</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="catalog.html">Technique Catalog</a></li>
+                        <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="model-context.html">Model Context</a></li>
+                        <li><a href="tool-context.html">Tool Context</a></li>
+                        <li><a href="lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../js/main.js"></script>
+    
+    <style>
+        .catalog-page {
+            max-width: 1100px;
+        }
+        
+        .catalog-nav {
+            position: sticky;
+            top: 70px;
+            background: var(--bg-dark);
+            padding: var(--spacing-md) 0;
+            margin-bottom: var(--spacing-xl);
+            z-index: 100;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .catalog-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--spacing-sm);
+        }
+        
+        .filter-btn {
+            padding: var(--spacing-sm) var(--spacing-md);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+        }
+        
+        .filter-btn:hover {
+            border-color: var(--primary);
+            color: var(--text-primary);
+        }
+        
+        .filter-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+        
+        .technique-section {
+            margin-bottom: var(--spacing-3xl);
+        }
+        
+        .section-header-left {
+            margin-bottom: var(--spacing-xl);
+        }
+        
+        .section-header-left h2 {
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .section-header-left p {
+            color: var(--text-secondary);
+        }
+        
+        .technique-card-full {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            margin-bottom: var(--spacing-lg);
+            border: 1px solid var(--border);
+            transition: all var(--transition-fast);
+        }
+        
+        .technique-card-full:hover {
+            border-color: var(--primary);
+        }
+        
+        .technique-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .technique-header h3 {
+            margin-bottom: 0;
+        }
+        
+        .technique-badges {
+            display: flex;
+            gap: var(--spacing-sm);
+            flex-wrap: wrap;
+        }
+        
+        .technique-badge {
+            font-size: 0.6875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: var(--spacing-xs) var(--spacing-sm);
+            border-radius: var(--radius-sm);
+        }
+        
+        .technique-badge.essential {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .technique-badge.intermediate {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .technique-badge.advanced {
+            background: var(--lifecycle-context);
+            color: var(--bg-dark);
+        }
+        
+        .technique-badge.context-model {
+            background: rgba(139, 92, 246, 0.2);
+            color: var(--model-context);
+        }
+        
+        .technique-badge.context-tool {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--tool-context);
+        }
+        
+        .technique-badge.context-lifecycle {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--lifecycle-context);
+        }
+        
+        .technique-summary {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .technique-details {
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-lg);
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .detail-section {
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .detail-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .detail-section h4 {
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .detail-section p {
+            color: var(--text-secondary);
+            margin-bottom: 0;
+        }
+        
+        .detail-section ul {
+            padding-left: var(--spacing-lg);
+        }
+        
+        .detail-section li {
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-xs);
+        }
+        
+        .technique-link {
+            font-weight: 600;
+            color: var(--primary-light);
+        }
+        
+        .technique-link:hover {
+            color: var(--primary);
+        }
+        
+        @media (max-width: 768px) {
+            .technique-header {
+                flex-direction: column;
+            }
+            
+            .catalog-filters {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding-bottom: var(--spacing-sm);
+            }
+            
+            .filter-btn {
+                white-space: nowrap;
+            }
+        }
+    </style>
+    
+    <script>
+        // Filter functionality
+        document.addEventListener('DOMContentLoaded', () => {
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            const sections = document.querySelectorAll('.technique-section');
+            
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Update active button
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    
+                    const filter = btn.dataset.filter;
+                    
+                    // Show/hide sections
+                    sections.forEach(section => {
+                        if (filter === 'all' || section.dataset.category === filter) {
+                            section.style.display = 'block';
+                        } else {
+                            section.style.display = 'none';
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>

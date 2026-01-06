@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Semantic Memory - Context.Guru</title>
+    <meta name="description" content="Learn how to store and retrieve information based on meaning for long-term agent memory.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Semantic Memory</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">🧠</span>
+                <div>
+                    <h1>Semantic Memory</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge intermediate">Intermediate</span>
+                        <span class="technique-badge context-tool">Tool Context</span>
+                        <span class="technique-category">Memory Patterns</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐⭐ Intermediate</dd>
+                    <dt>Context Type</dt>
+                    <dd>Tool Context (Store)</dd>
+                    <dt>When to Use</dt>
+                    <dd>Long-term knowledge</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#patterns">Memory Patterns</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Key-value stores and scratch pads require exact key matching:
+                </p>
+                <ul>
+                    <li><strong>Key mismatch</strong> — "user_preference" vs "preferences" causes misses</li>
+                    <li><strong>Recall failure</strong> — Agent forgets which keys contain relevant info</li>
+                    <li><strong>No discoverability</strong> — Can't search for "things related to X"</li>
+                    <li><strong>Brittle retrieval</strong> — Typos and variations break lookup</li>
+                </ul>
+                
+                <div class="info-box warning">
+                    <div class="info-box-title">⚠️ Key-Value Limitation</div>
+                    <p>
+                        Key-value memory requires the model to remember exact keys. 
+                        Semantic memory lets you search by meaning instead.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Semantic Memory</strong> stores information with embeddings, allowing 
+                    retrieval based on meaning rather than exact keys. Query with concepts, 
+                    get related memories.
+                </p>
+                
+                <div class="diagram">
+                    <div class="diagram-flow">
+                        <div class="diagram-step">
+                            <span class="step-icon">💭</span>
+                            <span>Query</span>
+                            <small>"budget limits"</small>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🔢</span>
+                            <span>Embed</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🔍</span>
+                            <span>Search</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">📄</span>
+                            <span>Memories</span>
+                            <small>"max $5000"</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Using LangGraph Store</h3>
+                <p>LangGraph's store supports semantic search out of the box:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from langgraph.store.memory import InMemoryStore
+from langchain_openai import OpenAIEmbeddings
+
+# Create a store with embedding support
+store = InMemoryStore(
+    index={
+        "embed": OpenAIEmbeddings(),
+        "dims": 1536,  # OpenAI embedding dimensions
+    }
+)
+
+# Store a memory
+store.put(
+    namespace=("memories", "user_123"),
+    key="budget_constraint",
+    value={
+        "content": "User mentioned their maximum budget is $5000",
+        "confidence": 0.9,
+        "source": "conversation"
+    }
+)
+
+# Semantic search - finds related memories even with different words
+results = store.search(
+    namespace=("memories", "user_123"),
+    query="price limits",  # Different words, same meaning
+    limit=5
+)
+
+for result in results:
+    print(f"Found: {result.value['content']}")</code></pre>
+                </div>
+
+                <h3>Memory Tools for Agents</h3>
+                <p>Give the agent tools to manage its semantic memory:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from langgraph.store.base import BaseStore
+from typing import Annotated
+from langgraph.prebuilt import InjectedStore
+from langchain_core.tools import tool
+from datetime import datetime
+
+@tool
+def remember(
+    content: str,
+    category: str,
+    store: Annotated[BaseStore, InjectedStore],
+    config: dict
+) -> str:
+    """Save information to long-term memory.
+    
+    Use this to remember facts, preferences, or insights about the user
+    or task that should persist across conversations.
+    
+    Args:
+        content: The information to remember
+        category: Category like 'preference', 'fact', 'insight', 'context'
+    """
+    user_id = config["configurable"]["user_id"]
+    memory_id = f"{category}_{datetime.now().timestamp()}"
+    
+    store.put(
+        namespace=("memories", user_id),
+        key=memory_id,
+        value={
+            "content": content,
+            "category": category,
+            "created_at": datetime.now().isoformat()
+        }
+    )
+    
+    return f"✓ Remembered: {content[:50]}..."
+
+@tool
+def recall(
+    query: str,
+    store: Annotated[BaseStore, InjectedStore],
+    config: dict
+) -> str:
+    """Search memory for relevant information.
+    
+    Args:
+        query: What to search for (uses semantic search)
+    """
+    user_id = config["configurable"]["user_id"]
+    
+    results = store.search(
+        namespace=("memories", user_id),
+        query=query,
+        limit=5
+    )
+    
+    if not results:
+        return "No relevant memories found."
+    
+    memories = []
+    for r in results:
+        memories.append(f"- [{r.value['category']}] {r.value['content']}")
+    
+    return "Relevant memories:\n" + "\n".join(memories)
+
+@tool
+def forget(
+    query: str,
+    store: Annotated[BaseStore, InjectedStore],
+    config: dict
+) -> str:
+    """Remove outdated or incorrect memories.
+    
+    Args:
+        query: Search for memories to forget
+    """
+    user_id = config["configurable"]["user_id"]
+    
+    results = store.search(
+        namespace=("memories", user_id),
+        query=query,
+        limit=3
+    )
+    
+    for r in results:
+        store.delete(namespace=("memories", user_id), key=r.key)
+    
+    return f"✓ Removed {len(results)} memories matching '{query}'"</code></pre>
+                </div>
+
+                <h3>Automatic Memory Extraction</h3>
+                <p>Automatically extract memories from conversations:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from pydantic import BaseModel
+
+class ExtractedMemory(BaseModel):
+    content: str
+    category: str
+    importance: float  # 0-1
+    
+class MemoryExtraction(BaseModel):
+    memories: list[ExtractedMemory]
+
+async def extract_memories(messages: list, model, store, user_id: str):
+    """Extract and store memories from conversation."""
+    
+    # Get recent messages
+    recent = messages[-10:]
+    
+    prompt = """Analyze this conversation and extract any information worth 
+remembering about the user or their task.
+
+Categories:
+- preference: User likes/dislikes, style preferences
+- fact: Factual information about user (name, location, etc.)
+- context: Task-specific context that should persist
+- insight: Learned patterns or behaviors
+
+Only extract genuinely useful information. Rate importance 0-1.
+
+Conversation:
+{messages}"""
+
+    extraction = await model.with_structured_output(MemoryExtraction).ainvoke([
+        SystemMessage(content=prompt.format(messages=format_messages(recent)))
+    ])
+    
+    # Store extracted memories
+    for memory in extraction.memories:
+        if memory.importance > 0.5:  # Only store important ones
+            store.put(
+                namespace=("memories", user_id),
+                key=f"{memory.category}_{datetime.now().timestamp()}",
+                value={
+                    "content": memory.content,
+                    "category": memory.category,
+                    "importance": memory.importance,
+                    "created_at": datetime.now().isoformat()
+                }
+            )</code></pre>
+                </div>
+            </section>
+
+            <section id="patterns">
+                <h2>Memory Patterns</h2>
+
+                <div class="example-card">
+                    <h4>👤 User Profile Memory</h4>
+                    <p>Build persistent user understanding:</p>
+                    <ul>
+                        <li>Preferences (communication style, topics)</li>
+                        <li>Facts (name, role, timezone)</li>
+                        <li>History (past interactions, purchases)</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>📚 Knowledge Memory</h4>
+                    <p>Accumulate domain knowledge:</p>
+                    <ul>
+                        <li>Learned facts from research</li>
+                        <li>Definitions and explanations</li>
+                        <li>Relationships between concepts</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>🎯 Task Memory</h4>
+                    <p>Remember task-specific context:</p>
+                    <ul>
+                        <li>Requirements and constraints</li>
+                        <li>Decisions and rationale</li>
+                        <li>Progress and blockers</li>
+                    </ul>
+                </div>
+
+                <div class="example-card">
+                    <h4>🔄 Feedback Memory</h4>
+                    <p>Learn from corrections:</p>
+                    <ul>
+                        <li>User corrections to mistakes</li>
+                        <li>Preferred phrasings</li>
+                        <li>What to avoid</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Be Selective About What to Remember</h4>
+                    <p>
+                        Not everything is worth storing. Set importance thresholds 
+                        and only persist genuinely useful information.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Include Metadata</h4>
+                    <p>
+                        Store timestamps, sources, and confidence levels with memories. 
+                        This helps with memory management and trust.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Implement Memory Decay</h4>
+                    <p>
+                        Old, unused memories should fade. Implement mechanisms to 
+                        prune stale or low-importance memories.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Handle Conflicts</h4>
+                    <p>
+                        New information may contradict old memories. Have a strategy 
+                        for updating or invalidating outdated memories.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Respect Privacy</h4>
+                    <p>
+                        Be careful what you store. Follow data retention policies 
+                        and allow users to see/delete their memories.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="episodic-memory.html" class="related-link">
+                        <span class="related-icon">📚</span>
+                        <div>
+                            <strong>Episodic Memory</strong>
+                            <p>Remember experiences</p>
+                        </div>
+                    </a>
+                    <a href="scratch-pad.html" class="related-link">
+                        <span class="related-icon">📋</span>
+                        <div>
+                            <strong>Scratch Pad</strong>
+                            <p>Short-term working memory</p>
+                        </div>
+                    </a>
+                    <a href="rag-retrieval.html" class="related-link">
+                        <span class="related-icon">🔍</span>
+                        <div>
+                            <strong>RAG Retrieval</strong>
+                            <p>Similar semantic search</p>
+                        </div>
+                    </a>
+                    <a href="reflection.html" class="related-link">
+                        <span class="related-icon">🪞</span>
+                        <div>
+                            <strong>Reflection</strong>
+                            <p>Decide what to remember</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

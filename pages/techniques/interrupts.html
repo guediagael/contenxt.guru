@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interrupts - Context Engineering Guru</title>
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+    <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                Context.Guru
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html" class="active">Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="technique-header">
+        <div class="header-container">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <a href="../catalog.html#lifecycle-patterns">Life-cycle Patterns</a>
+                <span>/</span>
+                <span>Interrupts</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">⏸️</span>
+                <div>
+                    <h1>Interrupts (Human-in-the-Loop)</h1>
+                    <p class="technique-subtitle">Pause agent execution for human approval, input, or course correction</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="technique-content">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h3>Quick Facts</h3>
+                <dl class="facts-list">
+                    <dt>Complexity</dt>
+                    <dd><span class="complexity-badge intermediate">Intermediate</span></dd>
+                    <dt>Context Type</dt>
+                    <dd>Life-cycle Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>High-stakes actions need approval, uncertain steps need guidance</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h3>Table of Contents</h3>
+                <ul class="toc-list">
+                    <li><a href="#problem">The Problem</a></li>
+                    <li><a href="#solution">The Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#patterns">Interrupt Patterns</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-article">
+            <section id="problem">
+                <h2>The Problem</h2>
+                <p>
+                    Fully autonomous agents can be dangerous in high-stakes situations:
+                </p>
+                <ul>
+                    <li>Irreversible actions (deleting data, sending emails, financial transactions)</li>
+                    <li>Uncertain decisions that require human judgment</li>
+                    <li>Compliance requirements for audit trails and approvals</li>
+                    <li>Edge cases the agent wasn't designed to handle</li>
+                    <li>User preference to maintain control over critical operations</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <h4>❌ Without Interrupts</h4>
+                    <p>
+                        An agent sends an email to 10,000 customers with incorrect pricing,
+                        transfers money to the wrong account, or deletes important data—all
+                        without human review.
+                    </p>
+                </div>
+
+                <div class="diagram-flow">
+                    <div class="flow-step">
+                        <div class="step-icon">🤖</div>
+                        <div class="step-label">Agent Decision</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step danger">
+                        <div class="step-icon">⚡</div>
+                        <div class="step-label">Immediate Action</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step danger">
+                        <div class="step-icon">💥</div>
+                        <div class="step-label">Irreversible Mistake</div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>The Solution</h2>
+                <p>
+                    Interrupts allow the agent to pause execution and request human input 
+                    at critical decision points. The human can approve, modify, or reject 
+                    the proposed action before the agent continues:
+                </p>
+
+                <div class="diagram-flow">
+                    <div class="flow-step">
+                        <div class="step-icon">🤖</div>
+                        <div class="step-label">Agent Decision</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step success">
+                        <div class="step-icon">⏸️</div>
+                        <div class="step-label">Interrupt</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="step-icon">👤</div>
+                        <div class="step-label">Human Review</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step success">
+                        <div class="step-icon">✅</div>
+                        <div class="step-label">Safe Execution</div>
+                    </div>
+                </div>
+
+                <div class="info-box success">
+                    <h4>✅ Benefits of Interrupts</h4>
+                    <ul>
+                        <li><strong>Safety:</strong> Prevent catastrophic mistakes on high-stakes actions</li>
+                        <li><strong>Control:</strong> Users maintain authority over important decisions</li>
+                        <li><strong>Learning:</strong> Human feedback improves future agent behavior</li>
+                        <li><strong>Compliance:</strong> Audit trails for regulated industries</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+
+                <h3>Basic Interrupt with LangGraph</h3>
+                <pre><code class="language-python">from typing import TypedDict, Annotated, List, Literal
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import MemorySaver
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import BaseMessage, HumanMessage, AIMessage
+import operator
+
+class AgentState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    pending_action: dict | None  # Action waiting for approval
+    human_feedback: str | None
+    action_approved: bool | None
+
+def analyze_request(state: AgentState) -> dict:
+    """Analyze user request and determine action."""
+    llm = ChatOpenAI(model="gpt-4")
+    
+    response = llm.invoke(state['messages'])
+    
+    # Simulate detecting a high-stakes action
+    content = state['messages'][-1].content.lower()
+    
+    if any(word in content for word in ['delete', 'remove', 'send email', 'transfer']):
+        # Flag as pending action requiring approval
+        return {
+            "messages": [response],
+            "pending_action": {
+                "type": "high_stakes",
+                "description": response.content,
+                "original_request": content
+            }
+        }
+    
+    return {"messages": [response], "pending_action": None}
+
+
+def needs_approval(state: AgentState) -> Literal["approve", "execute"]:
+    """Check if action needs human approval."""
+    if state.get('pending_action'):
+        return "approve"
+    return "execute"
+
+
+def request_approval(state: AgentState) -> dict:
+    """Pause and request human approval."""
+    action = state['pending_action']
+    
+    approval_message = AIMessage(content=f"""
+⏸️ **Human Approval Required**
+
+I'm about to perform a high-stakes action:
+
+**Action Type:** {action['type']}
+**Description:** {action['description']}
+
+Please review and respond with:
+- "approve" to proceed
+- "reject" to cancel
+- "modify: <instructions>" to adjust the action
+""")
+    
+    return {"messages": [approval_message]}
+
+
+def process_human_feedback(state: AgentState) -> dict:
+    """Process the human's approval decision."""
+    feedback = state['human_feedback'].lower().strip()
+    
+    if feedback == "approve":
+        return {"action_approved": True}
+    elif feedback == "reject":
+        return {
+            "action_approved": False,
+            "messages": [AIMessage(content="Action cancelled as requested.")]
+        }
+    elif feedback.startswith("modify:"):
+        modification = feedback[7:].strip()
+        return {
+            "messages": [HumanMessage(content=modification)],
+            "pending_action": None,  # Re-analyze with modification
+            "action_approved": None
+        }
+    else:
+        return {
+            "messages": [AIMessage(content="Please respond with 'approve', 'reject', or 'modify: <instructions>'")]
+        }
+
+
+def execute_action(state: AgentState) -> dict:
+    """Execute the approved action."""
+    if state.get('action_approved'):
+        # In production, actually execute the action here
+        return {
+            "messages": [AIMessage(content="✅ Action executed successfully!")],
+            "pending_action": None
+        }
+    return {}
+
+
+def build_interrupt_agent():
+    graph = StateGraph(AgentState)
+    
+    graph.add_node("analyze", analyze_request)
+    graph.add_node("request_approval", request_approval)
+    graph.add_node("process_feedback", process_human_feedback)
+    graph.add_node("execute", execute_action)
+    
+    graph.add_edge(START, "analyze")
+    
+    graph.add_conditional_edges(
+        "analyze",
+        needs_approval,
+        {
+            "approve": "request_approval",
+            "execute": "execute"
+        }
+    )
+    
+    # After requesting approval, we need human input
+    # The graph pauses here until human provides feedback
+    graph.add_edge("request_approval", "process_feedback")
+    
+    # After processing feedback, decide next step
+    def after_feedback(state):
+        if state.get('action_approved') is True:
+            return "execute"
+        elif state.get('action_approved') is False:
+            return "end"
+        else:
+            return "analyze"  # Modified request, re-analyze
+    
+    graph.add_conditional_edges(
+        "process_feedback",
+        after_feedback,
+        {
+            "execute": "execute",
+            "end": END,
+            "analyze": "analyze"
+        }
+    )
+    
+    graph.add_edge("execute", END)
+    
+    # Use memory saver for persistence between interrupts
+    memory = MemorySaver()
+    
+    return graph.compile(checkpointer=memory, interrupt_before=["process_feedback"])
+
+
+# Usage
+agent = build_interrupt_agent()
+
+# Initial request
+config = {"configurable": {"thread_id": "user_123"}}
+result = agent.invoke({
+    "messages": [HumanMessage(content="Delete all inactive users from the database")],
+    "pending_action": None,
+    "human_feedback": None,
+    "action_approved": None
+}, config)
+
+print(result['messages'][-1].content)
+# Shows approval request, agent is paused
+
+# Human provides feedback
+result = agent.invoke({
+    **result,
+    "human_feedback": "approve"
+}, config)
+
+print(result['messages'][-1].content)
+# "✅ Action executed successfully!"
+</code></pre>
+
+                <h3>Using LangGraph's Built-in Interrupt</h3>
+                <pre><code class="language-python">from langgraph.types import interrupt, Command
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import MemorySaver
+
+class InterruptState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    action_result: str | None
+
+def high_stakes_action(state: InterruptState) -> dict:
+    """Action that requires human approval."""
+    last_message = state['messages'][-1].content
+    
+    # Use LangGraph's interrupt to pause execution
+    human_response = interrupt({
+        "question": f"Do you approve this action: {last_message}?",
+        "options": ["approve", "reject", "modify"]
+    })
+    
+    if human_response == "approve":
+        # Proceed with action
+        return {"action_result": "Action executed successfully"}
+    elif human_response == "reject":
+        return {"action_result": "Action cancelled by user"}
+    else:
+        # Handle modification
+        return {"action_result": f"Action modified: {human_response}"}
+
+
+def build_native_interrupt_agent():
+    graph = StateGraph(InterruptState)
+    
+    graph.add_node("action", high_stakes_action)
+    
+    graph.add_edge(START, "action")
+    graph.add_edge("action", END)
+    
+    memory = MemorySaver()
+    return graph.compile(checkpointer=memory)
+
+
+# Usage with native interrupt
+agent = build_native_interrupt_agent()
+config = {"configurable": {"thread_id": "session_456"}}
+
+# Start execution - will pause at interrupt
+result = agent.invoke({
+    "messages": [HumanMessage(content="Transfer $10,000 to account XYZ")],
+    "action_result": None
+}, config)
+
+# Check current state
+state = agent.get_state(config)
+print(state.next)  # Shows where execution is paused
+
+# Resume with human decision
+result = agent.invoke(Command(resume="approve"), config)
+print(result['action_result'])  # "Action executed successfully"
+</code></pre>
+
+                <h3>Multi-Level Approval Workflow</h3>
+                <pre><code class="language-python">from enum import Enum
+from typing import Optional
+
+class ApprovalLevel(Enum):
+    NONE = "none"
+    USER = "user"
+    MANAGER = "manager"
+    ADMIN = "admin"
+
+class ApprovalState(TypedDict):
+    messages: Annotated[List[BaseMessage], operator.add]
+    action: dict
+    required_level: ApprovalLevel
+    approvals: dict  # {level: approved_by}
+    current_approver: Optional[str]
+
+# Define action risk levels
+ACTION_APPROVAL_LEVELS = {
+    "read_data": ApprovalLevel.NONE,
+    "update_record": ApprovalLevel.USER,
+    "delete_record": ApprovalLevel.MANAGER,
+    "bulk_delete": ApprovalLevel.ADMIN,
+    "financial_transaction": ApprovalLevel.ADMIN,
+}
+
+def determine_approval_level(state: ApprovalState) -> dict:
+    """Determine what level of approval is needed."""
+    action_type = state['action'].get('type', 'unknown')
+    required = ACTION_APPROVAL_LEVELS.get(action_type, ApprovalLevel.ADMIN)
+    
+    return {"required_level": required}
+
+
+def check_approvals(state: ApprovalState) -> str:
+    """Check if all required approvals are obtained."""
+    required = state['required_level']
+    approvals = state.get('approvals', {})
+    
+    if required == ApprovalLevel.NONE:
+        return "execute"
+    
+    approval_chain = {
+        ApprovalLevel.USER: ["user"],
+        ApprovalLevel.MANAGER: ["user", "manager"],
+        ApprovalLevel.ADMIN: ["user", "manager", "admin"]
+    }
+    
+    required_approvers = approval_chain.get(required, [])
+    
+    for level in required_approvers:
+        if level not in approvals:
+            return f"need_{level}"
+    
+    return "execute"
+
+
+def request_user_approval(state: ApprovalState) -> dict:
+    """Request approval from user level."""
+    return {
+        "current_approver": "user",
+        "messages": [AIMessage(content=f"""
+🔐 **User Approval Required**
+
+Action: {state['action']['description']}
+Risk Level: {state['required_level'].value}
+
+Please approve to continue.
+""")]
+    }
+
+
+def request_manager_approval(state: ApprovalState) -> dict:
+    """Request approval from manager level."""
+    return {
+        "current_approver": "manager",
+        "messages": [AIMessage(content=f"""
+🔐 **Manager Approval Required**
+
+Action: {state['action']['description']}
+Risk Level: {state['required_level'].value}
+User Approved By: {state['approvals'].get('user', 'N/A')}
+
+Please approve to continue.
+""")]
+    }
+
+
+def request_admin_approval(state: ApprovalState) -> dict:
+    """Request approval from admin level."""
+    return {
+        "current_approver": "admin",
+        "messages": [AIMessage(content=f"""
+🔐 **Admin Approval Required**
+
+Action: {state['action']['description']}
+Risk Level: CRITICAL
+Previous Approvals: {state['approvals']}
+
+This action requires administrator authorization.
+""")]
+    }
+
+
+def build_multi_level_approval():
+    graph = StateGraph(ApprovalState)
+    
+    graph.add_node("determine_level", determine_approval_level)
+    graph.add_node("request_user", request_user_approval)
+    graph.add_node("request_manager", request_manager_approval)
+    graph.add_node("request_admin", request_admin_approval)
+    graph.add_node("execute", execute_action)
+    
+    graph.add_edge(START, "determine_level")
+    
+    graph.add_conditional_edges(
+        "determine_level",
+        check_approvals,
+        {
+            "execute": "execute",
+            "need_user": "request_user",
+            "need_manager": "request_manager",
+            "need_admin": "request_admin"
+        }
+    )
+    
+    # Each approval node leads back to check
+    for node in ["request_user", "request_manager", "request_admin"]:
+        graph.add_conditional_edges(
+            node,
+            check_approvals,
+            {
+                "execute": "execute",
+                "need_user": "request_user",
+                "need_manager": "request_manager",
+                "need_admin": "request_admin"
+            }
+        )
+    
+    graph.add_edge("execute", END)
+    
+    memory = MemorySaver()
+    return graph.compile(
+        checkpointer=memory,
+        interrupt_before=["request_user", "request_manager", "request_admin"]
+    )
+</code></pre>
+            </section>
+
+            <section id="patterns">
+                <h2>Interrupt Patterns</h2>
+
+                <div class="comparison-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Pattern</th>
+                                <th>Use Case</th>
+                                <th>Example</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Approval Gate</strong></td>
+                                <td>Binary approve/reject decision</td>
+                                <td>Confirm before sending email</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Input Request</strong></td>
+                                <td>Need additional information from user</td>
+                                <td>Ask for missing parameters</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Disambiguation</strong></td>
+                                <td>Multiple valid interpretations</td>
+                                <td>"Did you mean X or Y?"</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Escalation</strong></td>
+                                <td>Agent can't handle the request</td>
+                                <td>Transfer to human support</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Review & Edit</strong></td>
+                                <td>Human can modify agent's proposal</td>
+                                <td>Edit draft before publishing</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Multi-Level</strong></td>
+                                <td>Chain of approvals required</td>
+                                <td>User → Manager → Admin</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Disambiguation Pattern</h3>
+                <pre><code class="language-python">def disambiguate_request(state: AgentState) -> dict:
+    """Ask user to clarify ambiguous request."""
+    # Detected multiple possible interpretations
+    options = [
+        "Delete user 'john.doe' from active directory",
+        "Delete user profile for 'john.doe' in the app",
+        "Deactivate user 'john.doe' without deleting data"
+    ]
+    
+    response = interrupt({
+        "type": "disambiguation",
+        "message": "I found multiple interpretations of your request. Which do you mean?",
+        "options": options
+    })
+    
+    selected_index = int(response)
+    return {
+        "pending_action": {
+            "type": "delete_user",
+            "interpretation": options[selected_index]
+        }
+    }
+</code></pre>
+
+                <h3>Escalation Pattern</h3>
+                <pre><code class="language-python">def handle_complex_request(state: AgentState) -> dict:
+    """Escalate to human when agent is uncertain."""
+    confidence = analyze_confidence(state['messages'])
+    
+    if confidence < 0.6:
+        # Low confidence - escalate to human
+        escalation = interrupt({
+            "type": "escalation",
+            "reason": "Low confidence in handling this request",
+            "context": state['messages'][-3:],  # Last 3 messages
+            "agent_suggestion": "I think the user wants X, but I'm not sure.",
+            "options": [
+                "take_over",  # Human handles it
+                "provide_guidance",  # Human gives hints
+                "let_agent_try"  # Agent attempts anyway
+            ]
+        })
+        
+        if escalation == "take_over":
+            return {
+                "messages": [AIMessage(content="Transferring to a human agent...")]
+            }
+        elif escalation == "provide_guidance":
+            # Human provides guidance, agent continues
+            return {"messages": [HumanMessage(content=escalation.get("guidance", ""))]}
+    
+    # High confidence - proceed normally
+    return {}
+</code></pre>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="best-practice">
+                    <h4>✅ Provide Clear Context for Decisions</h4>
+                    <p>
+                        When requesting human input, provide all relevant information 
+                        needed to make an informed decision.
+                    </p>
+                    <pre><code class="language-python"># ✅ Good: Full context
+interrupt({
+    "action": "Delete 150 records from 'users' table",
+    "impact": "Affects accounts inactive > 2 years",
+    "reversible": False,
+    "alternatives": ["Archive instead", "Export first"],
+    "recommendation": "Consider archiving for compliance"
+})
+
+# ❌ Bad: Vague request
+interrupt({"message": "Delete records?"})
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Set Timeouts for Pending Approvals</h4>
+                    <p>
+                        Don't leave actions pending indefinitely. Set reasonable 
+                        timeouts and handle expired approvals gracefully.
+                    </p>
+                    <pre><code class="language-python">from datetime import datetime, timedelta
+
+class TimedApprovalState(TypedDict):
+    pending_since: datetime
+    timeout_minutes: int
+
+def check_approval_timeout(state: TimedApprovalState) -> str:
+    """Check if approval request has timed out."""
+    if state.get('pending_since'):
+        elapsed = datetime.now() - state['pending_since']
+        timeout = timedelta(minutes=state.get('timeout_minutes', 30))
+        
+        if elapsed > timeout:
+            return "timeout"
+    
+    return "waiting"
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Log All Interrupt Decisions</h4>
+                    <p>
+                        Maintain an audit trail of all human decisions for 
+                        compliance and debugging.
+                    </p>
+                    <pre><code class="language-python">def log_approval_decision(state: ApprovalState, decision: str, approver: str):
+    """Log approval decision for audit trail."""
+    log_entry = {
+        "timestamp": datetime.now().isoformat(),
+        "action": state['action'],
+        "decision": decision,
+        "approver": approver,
+        "approver_level": state['current_approver'],
+        "session_id": state.get('session_id')
+    }
+    
+    # In production, write to secure audit log
+    audit_logger.info(json.dumps(log_entry))
+</code></pre>
+                </div>
+
+                <div class="best-practice">
+                    <h4>✅ Allow Modification, Not Just Approve/Reject</h4>
+                    <p>
+                        Give humans the ability to modify the proposed action, 
+                        not just accept or reject it.
+                    </p>
+                </div>
+
+                <div class="info-box warning">
+                    <h4>⚠️ Common Pitfalls</h4>
+                    <ul>
+                        <li><strong>Too many interrupts:</strong> Excessive approvals cause "approval fatigue" and rubber-stamping.</li>
+                        <li><strong>Blocking operations:</strong> Critical paths shouldn't wait indefinitely for human input.</li>
+                        <li><strong>Lost context:</strong> Ensure state is properly persisted across interrupt boundaries.</li>
+                        <li><strong>No fallback:</strong> Have default behavior when approver is unavailable.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="state-machines.html" class="related-card">
+                        <span class="related-icon">🔀</span>
+                        <h4>State Machines</h4>
+                        <p>Manage complex conversation flow states</p>
+                    </a>
+                    <a href="error-recovery.html" class="related-card">
+                        <span class="related-icon">🔄</span>
+                        <h4>Error Recovery</h4>
+                        <p>Handle failures with fallback strategies</p>
+                    </a>
+                    <a href="post-model-hooks.html" class="related-card">
+                        <span class="related-icon">⬆️</span>
+                        <h4>Post-Model Hooks</h4>
+                        <p>Validate outputs before execution</p>
+                    </a>
+                    <a href="reflection.html" class="related-card">
+                        <span class="related-icon">🪞</span>
+                        <h4>Reflection</h4>
+                        <p>Self-analysis for uncertain situations</p>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Context.Guru</h4>
+                <p>Master the art of context engineering for AI agents.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Resources</h4>
+                <ul>
+                    <li><a href="../catalog.html">Technique Catalog</a></li>
+                    <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    <li><a href="../what-is-context-engineering.html">Getting Started</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Categories</h4>
+                <ul>
+                    <li><a href="../injection-context.html">Context Injection</a></li>
+                    <li><a href="../context-management.html">Context Management</a></li>
+                    <li><a href="../memory-patterns.html">Memory Patterns</a></li>
+                    <li><a href="../tool-context.html">Tool Engineering</a></li>
+                    <li><a href="../lifecycle-context.html">Life-cycle Patterns</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2025 Context Engineering Guru. Built for the AI agent community.</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

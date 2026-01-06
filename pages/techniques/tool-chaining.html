@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tool Chaining - Context Engineering Guru</title>
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+    <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                Context.Guru
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html" class="active">Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="technique-header">
+        <div class="header-container">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <a href="../catalog.html#tool-engineering">Tool Engineering</a>
+                <span>/</span>
+                <span>Tool Chaining</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">🔗</span>
+                <div>
+                    <h1>Tool Chaining</h1>
+                    <p class="technique-subtitle">Orchestrate sequences of tool calls to accomplish complex multi-step tasks</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="technique-content">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h3>Quick Facts</h3>
+                <dl class="facts-list">
+                    <dt>Complexity</dt>
+                    <dd><span class="complexity-badge advanced">Advanced</span></dd>
+                    <dt>Context Type</dt>
+                    <dd>Tool Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Complex tasks requiring multiple coordinated tool calls</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h3>Table of Contents</h3>
+                <ul class="toc-list">
+                    <li><a href="#problem">The Problem</a></li>
+                    <li><a href="#solution">The Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#patterns">Chaining Patterns</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-article">
+            <section id="problem">
+                <h2>The Problem</h2>
+                <p>
+                    Complex tasks often require multiple tool calls that depend on each other's results. 
+                    Without proper orchestration, agents may:
+                </p>
+                <ul>
+                    <li>Lose intermediate results between tool calls</li>
+                    <li>Execute tools in the wrong order</li>
+                    <li>Miss opportunities for parallelization</li>
+                    <li>Fail to handle partial failures gracefully</li>
+                    <li>Struggle with complex dependency graphs</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <h4>❌ Without Tool Chaining</h4>
+                    <p>
+                        Agent tries to accomplish "analyze competitor websites" but forgets earlier 
+                        results, repeats API calls, and produces inconsistent analysis.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>The Solution</h2>
+                <p>
+                    <strong>Tool Chaining</strong> orchestrates tool calls into coherent workflows with:
+                </p>
+                <ul>
+                    <li><strong>Dependency management</strong> - Track which tools depend on others</li>
+                    <li><strong>Result passing</strong> - Feed outputs from one tool into another</li>
+                    <li><strong>Parallel execution</strong> - Run independent tools simultaneously</li>
+                    <li><strong>State accumulation</strong> - Build up context across the chain</li>
+                    <li><strong>Rollback handling</strong> - Manage failures in complex chains</li>
+                </ul>
+
+                <div class="diagram-flow">
+                    <div class="flow-step">
+                        <div class="step-icon">📋</div>
+                        <div class="step-label">Plan Chain</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="step-icon">🔍</div>
+                        <div class="step-label">Fetch Data</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="step-icon">⚙️</div>
+                        <div class="step-label">Process</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="step-icon">📊</div>
+                        <div class="step-label">Aggregate</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="step-icon">✅</div>
+                        <div class="step-label">Complete</div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Basic Tool Chain with State</h3>
+                <div class="code-block">
+                    <pre><code class="language-python">from typing import TypedDict, Annotated, Sequence
+from langgraph.graph import StateGraph, END
+from operator import add
+
+class ChainState(TypedDict):
+    """State that accumulates through the tool chain."""
+    task: str
+    # Accumulate results from each step
+    tool_results: Annotated[list[dict], add]
+    # Track completed steps
+    completed_steps: Annotated[list[str], add]
+    # Final aggregated output
+    final_result: str | None
+    # Current step in the chain
+    current_step: str
+
+def search_tool(state: ChainState) -> dict:
+    """Step 1: Search for relevant data."""
+    task = state["task"]
+    
+    # Perform search
+    search_results = web_search(task)
+    
+    return {
+        "tool_results": [{
+            "step": "search",
+            "data": search_results
+        }],
+        "completed_steps": ["search"],
+        "current_step": "extract"
+    }
+
+def extract_tool(state: ChainState) -> dict:
+    """Step 2: Extract data from search results."""
+    # Get results from previous step
+    search_data = next(
+        r["data"] for r in state["tool_results"] 
+        if r["step"] == "search"
+    )
+    
+    # Extract structured data
+    extracted = extract_entities(search_data)
+    
+    return {
+        "tool_results": [{
+            "step": "extract",
+            "data": extracted
+        }],
+        "completed_steps": ["extract"],
+        "current_step": "analyze"
+    }
+
+def analyze_tool(state: ChainState) -> dict:
+    """Step 3: Analyze extracted data."""
+    extracted_data = next(
+        r["data"] for r in state["tool_results"]
+        if r["step"] == "extract"
+    )
+    
+    analysis = perform_analysis(extracted_data)
+    
+    return {
+        "tool_results": [{
+            "step": "analyze",
+            "data": analysis
+        }],
+        "completed_steps": ["analyze"],
+        "current_step": "complete"
+    }
+
+def aggregate_results(state: ChainState) -> dict:
+    """Final step: Combine all results."""
+    all_results = state["tool_results"]
+    
+    final = {
+        "search_count": len(all_results[0]["data"]),
+        "entities_found": all_results[1]["data"],
+        "analysis": all_results[2]["data"],
+        "steps_completed": state["completed_steps"]
+    }
+    
+    return {"final_result": json.dumps(final)}
+
+# Build the chain
+graph = StateGraph(ChainState)
+graph.add_node("search", search_tool)
+graph.add_node("extract", extract_tool)
+graph.add_node("analyze", analyze_tool)
+graph.add_node("aggregate", aggregate_results)
+
+# Linear chain
+graph.set_entry_point("search")
+graph.add_edge("search", "extract")
+graph.add_edge("extract", "analyze")
+graph.add_edge("analyze", "aggregate")
+graph.add_edge("aggregate", END)
+
+chain = graph.compile()</code></pre>
+                </div>
+
+                <h3>Parallel Tool Execution</h3>
+                <div class="code-block">
+                    <pre><code class="language-python">from langgraph.graph import StateGraph
+import asyncio
+
+class ParallelChainState(TypedDict):
+    urls: list[str]
+    fetch_results: Annotated[list[dict], add]
+    analysis_results: Annotated[list[dict], add]
+    combined_report: str | None
+
+async def parallel_fetch(state: ParallelChainState) -> dict:
+    """Fetch multiple URLs in parallel."""
+    urls = state["urls"]
+    
+    async def fetch_one(url: str) -> dict:
+        content = await async_fetch(url)
+        return {"url": url, "content": content}
+    
+    # Execute all fetches in parallel
+    results = await asyncio.gather(*[
+        fetch_one(url) for url in urls
+    ])
+    
+    return {"fetch_results": list(results)}
+
+async def parallel_analyze(state: ParallelChainState) -> dict:
+    """Analyze all fetched content in parallel."""
+    fetch_results = state["fetch_results"]
+    
+    async def analyze_one(item: dict) -> dict:
+        analysis = await async_analyze(item["content"])
+        return {"url": item["url"], "analysis": analysis}
+    
+    results = await asyncio.gather(*[
+        analyze_one(item) for item in fetch_results
+    ])
+    
+    return {"analysis_results": list(results)}
+
+def combine_analyses(state: ParallelChainState) -> dict:
+    """Combine all analysis results into final report."""
+    analyses = state["analysis_results"]
+    
+    report = generate_report(analyses)
+    
+    return {"combined_report": report}
+
+# Build parallel chain
+graph = StateGraph(ParallelChainState)
+graph.add_node("fetch", parallel_fetch)
+graph.add_node("analyze", parallel_analyze)
+graph.add_node("combine", combine_analyses)
+
+graph.set_entry_point("fetch")
+graph.add_edge("fetch", "analyze")
+graph.add_edge("analyze", "combine")
+graph.add_edge("combine", END)
+
+parallel_chain = graph.compile()</code></pre>
+                </div>
+            </section>
+
+            <section id="patterns">
+                <h2>Chaining Patterns</h2>
+
+                <h3>1. Sequential Chain</h3>
+                <p>Simple linear execution where each step depends on the previous.</p>
+                <div class="code-block">
+                    <pre><code class="language-python">class SequentialChain:
+    """Execute tools in strict sequence."""
+    
+    def __init__(self, steps: list[Callable]):
+        self.steps = steps
+    
+    def execute(self, initial_input: dict) -> dict:
+        """Run all steps, passing results forward."""
+        current_result = initial_input
+        execution_log = []
+        
+        for i, step in enumerate(self.steps):
+            step_name = step.__name__
+            
+            try:
+                result = step(current_result)
+                execution_log.append({
+                    "step": step_name,
+                    "status": "success",
+                    "output_keys": list(result.keys())
+                })
+                # Merge result into current state
+                current_result = {**current_result, **result}
+                
+            except Exception as e:
+                execution_log.append({
+                    "step": step_name,
+                    "status": "failed",
+                    "error": str(e)
+                })
+                raise ChainExecutionError(
+                    f"Chain failed at step {i}: {step_name}",
+                    execution_log=execution_log
+                )
+        
+        return {
+            "result": current_result,
+            "execution_log": execution_log
+        }
+
+# Usage
+chain = SequentialChain([
+    fetch_user_data,
+    enrich_with_external_api,
+    calculate_metrics,
+    format_report
+])
+
+result = chain.execute({"user_id": "123"})</code></pre>
+                </div>
+
+                <h3>2. Conditional Branching</h3>
+                <p>Choose different tool paths based on intermediate results.</p>
+                <div class="code-block">
+                    <pre><code class="language-python">class BranchingState(TypedDict):
+    input_data: dict
+    data_type: str | None
+    processing_result: dict | None
+    final_output: str
+
+def classify_input(state: BranchingState) -> dict:
+    """Determine which processing path to take."""
+    data = state["input_data"]
+    
+    if "image" in data:
+        return {"data_type": "image"}
+    elif "text" in data:
+        return {"data_type": "text"}
+    elif "structured" in data:
+        return {"data_type": "structured"}
+    else:
+        return {"data_type": "unknown"}
+
+def process_image(state: BranchingState) -> dict:
+    """Process image data."""
+    result = image_analysis_tool(state["input_data"]["image"])
+    return {"processing_result": result}
+
+def process_text(state: BranchingState) -> dict:
+    """Process text data."""
+    result = text_analysis_tool(state["input_data"]["text"])
+    return {"processing_result": result}
+
+def process_structured(state: BranchingState) -> dict:
+    """Process structured data."""
+    result = data_transform_tool(state["input_data"]["structured"])
+    return {"processing_result": result}
+
+def route_by_type(state: BranchingState) -> str:
+    """Route to appropriate processor."""
+    data_type = state["data_type"]
+    routes = {
+        "image": "process_image",
+        "text": "process_text",
+        "structured": "process_structured"
+    }
+    return routes.get(data_type, "handle_unknown")
+
+# Build branching graph
+graph = StateGraph(BranchingState)
+graph.add_node("classify", classify_input)
+graph.add_node("process_image", process_image)
+graph.add_node("process_text", process_text)
+graph.add_node("process_structured", process_structured)
+graph.add_node("finalize", finalize_output)
+
+graph.set_entry_point("classify")
+graph.add_conditional_edges(
+    "classify",
+    route_by_type,
+    {
+        "process_image": "process_image",
+        "process_text": "process_text",
+        "process_structured": "process_structured"
+    }
+)
+# All paths lead to finalize
+graph.add_edge("process_image", "finalize")
+graph.add_edge("process_text", "finalize")
+graph.add_edge("process_structured", "finalize")
+graph.add_edge("finalize", END)
+
+branching_chain = graph.compile()</code></pre>
+                </div>
+
+                <h3>3. Fan-Out / Fan-In Pattern</h3>
+                <p>Split work across multiple parallel tools, then combine results.</p>
+                <div class="code-block">
+                    <pre><code class="language-python">from langgraph.constants import Send
+
+class FanOutState(TypedDict):
+    topic: str
+    sources: list[str]
+    source_results: Annotated[list[dict], add]
+    merged_result: dict | None
+
+def plan_research(state: FanOutState) -> list[Send]:
+    """Fan out: create parallel research tasks for each source."""
+    topic = state["topic"]
+    sources = state["sources"]
+    
+    # Send to parallel workers
+    return [
+        Send("research_source", {
+            "topic": topic,
+            "source": source,
+            "source_results": [],
+            "merged_result": None
+        })
+        for source in sources
+    ]
+
+def research_source(state: FanOutState) -> dict:
+    """Worker: Research topic from a specific source."""
+    topic = state["topic"]
+    source = state["source"]
+    
+    result = fetch_and_analyze(topic, source)
+    
+    return {
+        "source_results": [{
+            "source": source,
+            "findings": result
+        }]
+    }
+
+def merge_research(state: FanOutState) -> dict:
+    """Fan in: Combine all source results."""
+    all_results = state["source_results"]
+    
+    merged = {
+        "topic": state["topic"],
+        "sources_analyzed": len(all_results),
+        "findings": [r["findings"] for r in all_results],
+        "synthesis": synthesize_findings(all_results)
+    }
+    
+    return {"merged_result": merged}
+
+# Build fan-out/fan-in graph
+graph = StateGraph(FanOutState)
+graph.add_node("plan", plan_research)
+graph.add_node("research_source", research_source)
+graph.add_node("merge", merge_research)
+
+graph.set_entry_point("plan")
+graph.add_conditional_edges("plan", lambda _: "research_source")
+graph.add_edge("research_source", "merge")
+graph.add_edge("merge", END)
+
+research_chain = graph.compile()</code></pre>
+                </div>
+
+                <h3>4. Retry with Backoff</h3>
+                <p>Automatic retry logic for unreliable tool calls.</p>
+                <div class="code-block">
+                    <pre><code class="language-python">import time
+from functools import wraps
+
+def with_retry(max_attempts: int = 3, backoff_factor: float = 2.0):
+    """Decorator for retrying tool calls with exponential backoff."""
+    def decorator(tool_func):
+        @wraps(tool_func)
+        def wrapper(state: dict) -> dict:
+            last_error = None
+            
+            for attempt in range(max_attempts):
+                try:
+                    return tool_func(state)
+                    
+                except RetryableError as e:
+                    last_error = e
+                    if attempt < max_attempts - 1:
+                        wait_time = backoff_factor ** attempt
+                        time.sleep(wait_time)
+                        continue
+                    
+                except NonRetryableError:
+                    # Don't retry, just fail
+                    raise
+            
+            # All retries exhausted
+            raise MaxRetriesExceeded(
+                f"Tool {tool_func.__name__} failed after {max_attempts} attempts",
+                last_error=last_error
+            )
+        
+        return wrapper
+    return decorator
+
+class ChainWithRetry:
+    """Chain that handles retries at each step."""
+    
+    def __init__(self, steps: list[tuple[str, Callable, dict]]):
+        """
+        Args:
+            steps: List of (name, function, retry_config) tuples
+        """
+        self.steps = steps
+    
+    def execute(self, initial_state: dict) -> dict:
+        state = initial_state.copy()
+        state["_retry_log"] = []
+        
+        for name, func, retry_config in self.steps:
+            max_attempts = retry_config.get("max_attempts", 3)
+            
+            for attempt in range(max_attempts):
+                try:
+                    result = func(state)
+                    state.update(result)
+                    state["_retry_log"].append({
+                        "step": name,
+                        "attempts": attempt + 1,
+                        "status": "success"
+                    })
+                    break
+                    
+                except Exception as e:
+                    if attempt == max_attempts - 1:
+                        state["_retry_log"].append({
+                            "step": name,
+                            "attempts": attempt + 1,
+                            "status": "failed",
+                            "error": str(e)
+                        })
+                        
+                        if retry_config.get("continue_on_failure"):
+                            state[f"{name}_error"] = str(e)
+                            break
+                        raise
+                    
+                    time.sleep(retry_config.get("backoff", 1) ** attempt)
+        
+        return state</code></pre>
+                </div>
+
+                <div class="comparison-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Pattern</th>
+                                <th>Use Case</th>
+                                <th>Complexity</th>
+                                <th>Parallelism</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Sequential</td>
+                                <td>Simple pipelines with dependencies</td>
+                                <td>Low</td>
+                                <td>None</td>
+                            </tr>
+                            <tr>
+                                <td>Conditional</td>
+                                <td>Different processing based on input</td>
+                                <td>Medium</td>
+                                <td>None</td>
+                            </tr>
+                            <tr>
+                                <td>Fan-Out/Fan-In</td>
+                                <td>Parallel data gathering and merging</td>
+                                <td>High</td>
+                                <td>Full</td>
+                            </tr>
+                            <tr>
+                                <td>Retry with Backoff</td>
+                                <td>Unreliable external APIs</td>
+                                <td>Medium</td>
+                                <td>None</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="info-box tip">
+                    <h4>💡 Design for Observability</h4>
+                    <p>
+                        Log each step in the chain with timing, inputs, and outputs. 
+                        This makes debugging complex chains much easier.
+                    </p>
+                </div>
+
+                <div class="info-box tip">
+                    <h4>💡 Use Checkpoints for Long Chains</h4>
+                    <p>
+                        For chains with many steps, checkpoint intermediate state. 
+                        This allows resuming from failures without re-running everything.
+                    </p>
+                </div>
+
+                <div class="info-box warning">
+                    <h4>⚠️ Handle Partial Failures</h4>
+                    <p>
+                        Decide upfront: should the chain stop on first failure, 
+                        continue with degraded results, or attempt compensation?
+                    </p>
+                </div>
+
+                <div class="info-box info">
+                    <h4>ℹ️ Consider Idempotency</h4>
+                    <p>
+                        Make tools idempotent where possible. If a chain is retried, 
+                        running the same tool twice shouldn't cause problems.
+                    </p>
+                </div>
+
+                <h3>Chain Design Checklist</h3>
+                <ul>
+                    <li>✅ Identify dependencies between tools</li>
+                    <li>✅ Maximize parallelism for independent steps</li>
+                    <li>✅ Define clear interfaces between steps</li>
+                    <li>✅ Plan error handling strategy</li>
+                    <li>✅ Add observability and logging</li>
+                    <li>✅ Test individual steps in isolation</li>
+                    <li>✅ Test full chain with various failure scenarios</li>
+                </ul>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="error-recovery.html" class="related-card">
+                        <span class="related-icon">🔄</span>
+                        <h4>Error Recovery</h4>
+                        <p>Handle failures gracefully within chains</p>
+                    </a>
+                    <a href="tool-selection.html" class="related-card">
+                        <span class="related-icon">🎯</span>
+                        <h4>Tool Selection</h4>
+                        <p>Choose which tools to include in the chain</p>
+                    </a>
+                    <a href="tool-result-processing.html" class="related-card">
+                        <span class="related-icon">📝</span>
+                        <h4>Tool Result Processing</h4>
+                        <p>Transform outputs between chain steps</p>
+                    </a>
+                    <a href="scratch-pad.html" class="related-card">
+                        <span class="related-icon">📋</span>
+                        <h4>Scratch Pad</h4>
+                        <p>Store intermediate results during chains</p>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>Context.Guru</h4>
+                    <p>Your guide to context engineering for AI agents.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 Context Engineering Guru. Educational resource for AI developers.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

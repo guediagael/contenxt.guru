@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Context Anti-Patterns - Context.Guru</title>
+    <meta name="description" content="Learn what NOT to do when engineering context for AI agents. Avoid these common mistakes.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="catalog.html">Technique Catalog</a></li>
+                <li><a href="anti-patterns.html" class="active">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header anti-pattern-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <span>/</span>
+                <span>Anti-Patterns</span>
+            </nav>
+            <h1>🚫 Context Anti-Patterns</h1>
+            <p class="hero-subtitle">Common mistakes that break AI agents and how to avoid them. Learn from the failures of others.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <section class="intro">
+            <p>
+                Understanding what <em>not</em> to do is just as important as knowing what to do. 
+                These anti-patterns represent common mistakes that developers make when building AI agents. 
+                Each one can cause your agent to fail, hallucinate, or behave unpredictably.
+            </p>
+            
+            <div class="info-box danger">
+                <div class="info-box-title">⚠️ Warning Signs</div>
+                <p>
+                    If your agent is failing mysteriously, check if you're falling into one of these traps. 
+                    Often the root cause is a context problem, not a model limitation.
+                </p>
+            </div>
+        </section>
+
+        <!-- Context Overflow -->
+        <section class="anti-pattern-section">
+            <div class="anti-pattern-card-full">
+                <div class="anti-header">
+                    <span class="anti-icon-large">🌊</span>
+                    <div>
+                        <h2>Context Overflow</h2>
+                        <p class="anti-subtitle">Stuffing too much information into the context window</p>
+                    </div>
+                    <span class="severity high">High Severity</span>
+                </div>
+
+                <div class="anti-body">
+                    <div class="anti-section">
+                        <h3>The Problem</h3>
+                        <p>
+                            You think "more context is better" and dump everything you have into the prompt. 
+                            The model receives your entire knowledge base, full conversation history, 
+                            and every tool definition — all at once.
+                        </p>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>Why It Happens</h3>
+                        <ul>
+                            <li>Fear of missing important information</li>
+                            <li>Treating context windows like databases</li>
+                            <li>Not understanding attention mechanisms</li>
+                            <li>Lazy "include everything" approaches</li>
+                        </ul>
+                    </div>
+
+                    <div class="anti-section symptoms">
+                        <h3>Symptoms</h3>
+                        <div class="symptom-list">
+                            <div class="symptom">
+                                <span class="symptom-icon">😵</span>
+                                <span>Model ignores important instructions</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">🎯</span>
+                                <span>Responses lack focus</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">💰</span>
+                                <span>High token costs</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">🐌</span>
+                                <span>Slow response times</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>The Fix</h3>
+                        <p>
+                            Be strategic about what goes into context. Use techniques like:
+                        </p>
+                        <ul>
+                            <li><a href="techniques/rag-retrieval.html">RAG Retrieval</a> — Only include relevant documents</li>
+                            <li><a href="techniques/message-trimming.html">Message Trimming</a> — Keep conversation history lean</li>
+                            <li><a href="techniques/token-budgeting.html">Token Budgeting</a> — Allocate specific limits to each component</li>
+                            <li><a href="techniques/priority-filtering.html">Priority Filtering</a> — Rank and select by relevance</li>
+                        </ul>
+                    </div>
+
+                    <div class="code-block bad-example">
+                        <div class="code-label">❌ Bad: Kitchen sink approach</div>
+                        <pre><code>prompt = f"""
+{entire_company_knowledge_base}
+{all_user_history}
+{every_tool_definition}
+{full_conversation_from_start}
+
+Now answer: {simple_question}
+"""</code></pre>
+                    </div>
+
+                    <div class="code-block good-example">
+                        <div class="code-label">✅ Good: Strategic selection</div>
+                        <pre><code>relevant_docs = retrieve_top_k(question, k=3)
+recent_messages = messages[-10:]
+active_tools = get_tools_for_task(detected_intent)
+
+prompt = f"""
+Relevant context:
+{format_docs(relevant_docs)}
+
+Recent conversation:
+{format_messages(recent_messages)}
+
+Available tools: {active_tools}
+
+Question: {question}
+"""</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stale Context -->
+        <section class="anti-pattern-section">
+            <div class="anti-pattern-card-full">
+                <div class="anti-header">
+                    <span class="anti-icon-large">🧟</span>
+                    <div>
+                        <h2>Stale Context</h2>
+                        <p class="anti-subtitle">Using outdated information that contradicts current state</p>
+                    </div>
+                    <span class="severity high">High Severity</span>
+                </div>
+
+                <div class="anti-body">
+                    <div class="anti-section">
+                        <h3>The Problem</h3>
+                        <p>
+                            Context contains old information that's no longer accurate. The model sees 
+                            conflicting facts — the old cached data says one thing, but tool results 
+                            or recent messages say something else.
+                        </p>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>Why It Happens</h3>
+                        <ul>
+                            <li>Caching context without invalidation</li>
+                            <li>Not updating injected context after state changes</li>
+                            <li>Long-running agents without context refresh</li>
+                            <li>Static prompts with dynamic data</li>
+                        </ul>
+                    </div>
+
+                    <div class="anti-section symptoms">
+                        <h3>Symptoms</h3>
+                        <div class="symptom-list">
+                            <div class="symptom">
+                                <span class="symptom-icon">🤷</span>
+                                <span>Model gives contradictory answers</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">⏰</span>
+                                <span>Responses reference outdated info</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">🔄</span>
+                                <span>Agent repeats already-completed actions</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>The Fix</h3>
+                        <ul>
+                            <li>Use <a href="techniques/dynamic-prompts.html">Dynamic Prompts</a> that regenerate each call</li>
+                            <li>Implement cache invalidation for retrieved context</li>
+                            <li>Timestamp injected information</li>
+                            <li>Clear or update context when state changes</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Missing Grounding -->
+        <section class="anti-pattern-section">
+            <div class="anti-pattern-card-full">
+                <div class="anti-header">
+                    <span class="anti-icon-large">🎈</span>
+                    <div>
+                        <h2>Missing Grounding</h2>
+                        <p class="anti-subtitle">Not providing factual anchors, leading to hallucinations</p>
+                    </div>
+                    <span class="severity high">High Severity</span>
+                </div>
+
+                <div class="anti-body">
+                    <div class="anti-section">
+                        <h3>The Problem</h3>
+                        <p>
+                            You ask the model to answer questions or take actions without providing 
+                            the necessary factual context. The model fills in the gaps with plausible 
+                            but incorrect information — it hallucinates.
+                        </p>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>Why It Happens</h3>
+                        <ul>
+                            <li>Assuming the model "knows" domain-specific facts</li>
+                            <li>Not connecting agents to knowledge sources</li>
+                            <li>Trusting the model's confidence in its own answers</li>
+                            <li>Skipping RAG for "simple" questions</li>
+                        </ul>
+                    </div>
+
+                    <div class="anti-section symptoms">
+                        <h3>Symptoms</h3>
+                        <div class="symptom-list">
+                            <div class="symptom">
+                                <span class="symptom-icon">🎭</span>
+                                <span>Confident but wrong answers</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">📚</span>
+                                <span>Made-up citations or references</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">🔢</span>
+                                <span>Incorrect numbers or dates</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>The Fix</h3>
+                        <ul>
+                            <li>Always provide source documents for factual questions</li>
+                            <li>Use <a href="techniques/rag-retrieval.html">RAG</a> even when you think it's unnecessary</li>
+                            <li>Include explicit "if not in context, say you don't know" instructions</li>
+                            <li>Verify critical facts with tool calls</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tool Blindness -->
+        <section class="anti-pattern-section">
+            <div class="anti-pattern-card-full">
+                <div class="anti-header">
+                    <span class="anti-icon-large">🙈</span>
+                    <div>
+                        <h2>Tool Blindness</h2>
+                        <p class="anti-subtitle">Not giving tools access to necessary context</p>
+                    </div>
+                    <span class="severity medium">Medium Severity</span>
+                </div>
+
+                <div class="anti-body">
+                    <div class="anti-section">
+                        <h3>The Problem</h3>
+                        <p>
+                            You focus entirely on what the model sees, forgetting that tools also need 
+                            context to function correctly. Tools can't access user preferences, 
+                            conversation state, or runtime configuration — so they fail or produce 
+                            incorrect results.
+                        </p>
+                    </div>
+
+                    <div class="anti-section symptoms">
+                        <h3>Symptoms</h3>
+                        <div class="symptom-list">
+                            <div class="symptom">
+                                <span class="symptom-icon">🔧</span>
+                                <span>Tools fail with missing parameter errors</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">👤</span>
+                                <span>Tools can't personalize to the user</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">🔑</span>
+                                <span>Authentication failures in tool calls</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>The Fix</h3>
+                        <ul>
+                            <li>Use <a href="tool-context.html">Tool Context</a> patterns to inject runtime info</li>
+                            <li>Give tools access to state and store</li>
+                            <li>Pass configuration through RunnableConfig</li>
+                            <li>Design tools to be context-aware from the start</li>
+                        </ul>
+                    </div>
+
+                    <div class="code-block bad-example">
+                        <div class="code-label">❌ Bad: Context-blind tool</div>
+                        <pre><code>@tool
+def search_documents(query: str) -> list:
+    # No access to user context - can't filter by permissions
+    return vector_store.search(query)</code></pre>
+                    </div>
+
+                    <div class="code-block good-example">
+                        <div class="code-label">✅ Good: Context-aware tool</div>
+                        <pre><code>@tool
+def search_documents(query: str, config: RunnableConfig) -> list:
+    user_id = config.get("user_id")
+    permissions = get_user_permissions(user_id)
+    
+    results = vector_store.search(
+        query,
+        filter={"allowed_users": user_id}
+    )
+    return filter_by_permissions(results, permissions)</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Lost in the Middle -->
+        <section class="anti-pattern-section">
+            <div class="anti-pattern-card-full">
+                <div class="anti-header">
+                    <span class="anti-icon-large">🎯</span>
+                    <div>
+                        <h2>Lost in the Middle</h2>
+                        <p class="anti-subtitle">Placing important information where the model won't attend to it</p>
+                    </div>
+                    <span class="severity medium">Medium Severity</span>
+                </div>
+
+                <div class="anti-body">
+                    <div class="anti-section">
+                        <h3>The Problem</h3>
+                        <p>
+                            Research shows that models pay more attention to the beginning and end of 
+                            context windows. Information in the middle often gets overlooked. You bury 
+                            critical instructions or facts in the middle of a long prompt.
+                        </p>
+                    </div>
+
+                    <div class="anti-section symptoms">
+                        <h3>Symptoms</h3>
+                        <div class="symptom-list">
+                            <div class="symptom">
+                                <span class="symptom-icon">🙉</span>
+                                <span>Model ignores specific instructions</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">📄</span>
+                                <span>Early documents weighted over later ones</span>
+                            </div>
+                            <div class="symptom">
+                                <span class="symptom-icon">❓</span>
+                                <span>Inconsistent following of guidelines</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>The Fix</h3>
+                        <ul>
+                            <li>Put critical instructions at the start AND end</li>
+                            <li>Place the most relevant retrieved documents first or last</li>
+                            <li>Use formatting (headers, bullets) to increase salience</li>
+                            <li>Repeat key constraints near the user's question</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Context Confusion -->
+        <section class="anti-pattern-section">
+            <div class="anti-pattern-card-full">
+                <div class="anti-header">
+                    <span class="anti-icon-large">🌀</span>
+                    <div>
+                        <h2>Context Confusion</h2>
+                        <p class="anti-subtitle">Mixing unrelated information without clear boundaries</p>
+                    </div>
+                    <span class="severity medium">Medium Severity</span>
+                </div>
+
+                <div class="anti-body">
+                    <div class="anti-section">
+                        <h3>The Problem</h3>
+                        <p>
+                            You inject multiple pieces of context without clear delineation. The model 
+                            can't tell where one piece of information ends and another begins. It blends 
+                            information together inappropriately.
+                        </p>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>The Fix</h3>
+                        <ul>
+                            <li>Use clear headers and delimiters between context sections</li>
+                            <li>Label the source of each piece of information</li>
+                            <li>Use XML tags or other structured formats</li>
+                            <li>Keep related information together</li>
+                        </ul>
+                    </div>
+
+                    <div class="code-block bad-example">
+                        <div class="code-label">❌ Bad: Undifferentiated context</div>
+                        <pre><code>The company was founded in 2020. John prefers email 
+communication. Our refund policy allows returns within 
+30 days. The user's last order was #12345.</code></pre>
+                    </div>
+
+                    <div class="code-block good-example">
+                        <div class="code-label">✅ Good: Structured context</div>
+                        <pre><code>&lt;company_info&gt;
+Founded: 2020
+Refund Policy: Returns within 30 days
+&lt;/company_info&gt;
+
+&lt;user_profile&gt;
+Name: John
+Preferred Contact: Email
+Last Order: #12345
+&lt;/user_profile&gt;</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Memory Leaks -->
+        <section class="anti-pattern-section">
+            <div class="anti-pattern-card-full">
+                <div class="anti-header">
+                    <span class="anti-icon-large">💧</span>
+                    <div>
+                        <h2>Memory Leaks</h2>
+                        <p class="anti-subtitle">Accumulating irrelevant information in persistent storage</p>
+                    </div>
+                    <span class="severity low">Low Severity</span>
+                </div>
+
+                <div class="anti-body">
+                    <div class="anti-section">
+                        <h3>The Problem</h3>
+                        <p>
+                            You save everything to long-term memory without curation. Over time, the 
+                            store fills with outdated preferences, irrelevant facts, and contradictory 
+                            information. When retrieved, this noise degrades agent performance.
+                        </p>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>The Fix</h3>
+                        <ul>
+                            <li>Be selective about what goes into long-term memory</li>
+                            <li>Implement memory consolidation and cleanup</li>
+                            <li>Use TTL (time-to-live) for ephemeral memories</li>
+                            <li>Periodically review and prune stored information</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- One-Size-Fits-All -->
+        <section class="anti-pattern-section">
+            <div class="anti-pattern-card-full">
+                <div class="anti-header">
+                    <span class="anti-icon-large">📏</span>
+                    <div>
+                        <h2>One-Size-Fits-All Context</h2>
+                        <p class="anti-subtitle">Using the same context strategy for every task</p>
+                    </div>
+                    <span class="severity low">Low Severity</span>
+                </div>
+
+                <div class="anti-body">
+                    <div class="anti-section">
+                        <h3>The Problem</h3>
+                        <p>
+                            You design one context assembly pipeline and use it for everything. But 
+                            a simple FAQ lookup doesn't need the same context as a complex research 
+                            task. You waste tokens or miss crucial information.
+                        </p>
+                    </div>
+
+                    <div class="anti-section">
+                        <h3>The Fix</h3>
+                        <ul>
+                            <li>Classify intent before assembling context</li>
+                            <li>Use <a href="techniques/tool-selection.html">Dynamic Tool Selection</a> based on task type</li>
+                            <li>Create task-specific context profiles</li>
+                            <li>Route to specialized sub-agents for complex tasks</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Summary -->
+        <section class="summary-section">
+            <h2>Quick Reference</h2>
+            <div class="anti-patterns-summary">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Anti-Pattern</th>
+                            <th>Core Issue</th>
+                            <th>Key Fix</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>🌊 Context Overflow</td>
+                            <td>Too much information</td>
+                            <td>Strategic retrieval & filtering</td>
+                        </tr>
+                        <tr>
+                            <td>🧟 Stale Context</td>
+                            <td>Outdated information</td>
+                            <td>Dynamic regeneration</td>
+                        </tr>
+                        <tr>
+                            <td>🎈 Missing Grounding</td>
+                            <td>No factual anchors</td>
+                            <td>Always provide source docs</td>
+                        </tr>
+                        <tr>
+                            <td>🙈 Tool Blindness</td>
+                            <td>Tools lack context</td>
+                            <td>Context-aware tool design</td>
+                        </tr>
+                        <tr>
+                            <td>🎯 Lost in the Middle</td>
+                            <td>Poor positioning</td>
+                            <td>Front/back placement</td>
+                        </tr>
+                        <tr>
+                            <td>🌀 Context Confusion</td>
+                            <td>No clear structure</td>
+                            <td>Use delimiters & labels</td>
+                        </tr>
+                        <tr>
+                            <td>💧 Memory Leaks</td>
+                            <td>Unbounded storage</td>
+                            <td>Selective persistence</td>
+                        </tr>
+                        <tr>
+                            <td>📏 One-Size-Fits-All</td>
+                            <td>No task adaptation</td>
+                            <td>Intent-based routing</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="catalog.html">Technique Catalog</a></li>
+                        <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="model-context.html">Model Context</a></li>
+                        <li><a href="tool-context.html">Tool Context</a></li>
+                        <li><a href="lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../js/main.js"></script>
+    
+    <style>
+        .anti-pattern-header {
+            background: linear-gradient(180deg, rgba(239, 68, 68, 0.1) 0%, var(--bg-dark) 100%);
+        }
+        
+        .anti-pattern-section {
+            margin-bottom: var(--spacing-2xl);
+        }
+        
+        .anti-pattern-card-full {
+            background: var(--bg-card);
+            border-radius: var(--radius-xl);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            overflow: hidden;
+        }
+        
+        .anti-header {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-lg);
+            padding: var(--spacing-xl);
+            background: rgba(239, 68, 68, 0.05);
+            border-bottom: 1px solid rgba(239, 68, 68, 0.2);
+            flex-wrap: wrap;
+        }
+        
+        .anti-icon-large {
+            font-size: 3rem;
+        }
+        
+        .anti-header h2 {
+            margin-bottom: var(--spacing-xs);
+        }
+        
+        .anti-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 0;
+        }
+        
+        .severity {
+            margin-left: auto;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: var(--spacing-xs) var(--spacing-md);
+            border-radius: var(--radius-sm);
+        }
+        
+        .severity.high {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+        
+        .severity.medium {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--lifecycle-context);
+        }
+        
+        .severity.low {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--tool-context);
+        }
+        
+        .anti-body {
+            padding: var(--spacing-xl);
+        }
+        
+        .anti-section {
+            margin-bottom: var(--spacing-xl);
+        }
+        
+        .anti-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .anti-section h3 {
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .anti-section p {
+            color: var(--text-secondary);
+        }
+        
+        .anti-section ul {
+            padding-left: var(--spacing-lg);
+        }
+        
+        .anti-section li {
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .symptoms .symptom-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--spacing-md);
+        }
+        
+        .symptom {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+            padding: var(--spacing-md);
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+        
+        .symptom-icon {
+            font-size: 1.25rem;
+        }
+        
+        .code-block.bad-example {
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        
+        .code-block.good-example {
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .code-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .summary-section {
+            margin-top: var(--spacing-3xl);
+            padding-top: var(--spacing-2xl);
+            border-top: 1px solid var(--border);
+        }
+        
+        .anti-patterns-summary table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+        
+        .anti-patterns-summary th,
+        .anti-patterns-summary td {
+            padding: var(--spacing-md);
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .anti-patterns-summary th {
+            background: var(--bg-dark);
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .anti-patterns-summary td {
+            color: var(--text-secondary);
+        }
+        
+        .anti-patterns-summary tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .anti-patterns-summary tr:hover td {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        @media (max-width: 768px) {
+            .anti-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .severity {
+                margin-left: 0;
+            }
+            
+            .symptoms .symptom-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .anti-patterns-summary {
+                overflow-x: auto;
+            }
+            
+            .anti-patterns-summary table {
+                min-width: 500px;
+            }
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Priority Filtering - Context.Guru</title>
+    <meta name="description" content="Learn how to score and rank context items by relevance, keeping only the most important information.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Priority Filtering</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">🎯</span>
+                <div>
+                    <h1>Priority Filtering</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge advanced">Advanced</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                        <span class="technique-category">Context Management</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐⭐⭐ Advanced</dd>
+                    <dt>Context Type</dt>
+                    <dd>Life-cycle Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Information-dense contexts</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#scoring">Scoring Methods</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Not all context is equally relevant to the current task:
+                </p>
+                <ul>
+                    <li><strong>Noise dilutes signal</strong> — Irrelevant information confuses the model</li>
+                    <li><strong>Token waste</strong> — You're paying for context that doesn't help</li>
+                    <li><strong>"Lost in the middle"</strong> — Models struggle to find important info buried in long contexts</li>
+                    <li><strong>Recency bias</strong> — Simple trimming keeps recent but not necessarily relevant messages</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <div class="info-box-title">🚫 Anti-Pattern: Recency = Relevance</div>
+                    <p>
+                        Just because a message is recent doesn't mean it's relevant. 
+                        A key fact from the beginning of the conversation may be more 
+                        important than the last five messages.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Priority Filtering</strong> scores each piece of context based on its 
+                    relevance to the current query, then keeps only the highest-priority items 
+                    within your token budget.
+                </p>
+                
+                <div class="diagram">
+                    <div class="diagram-flow">
+                        <div class="diagram-step">
+                            <span class="step-icon">📚</span>
+                            <span>All Context</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">📊</span>
+                            <span>Score Each</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">🔢</span>
+                            <span>Rank</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">✅</span>
+                            <span>Keep Top N</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Semantic Relevance Scoring</h3>
+                <p>Score messages by semantic similarity to the current query:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangChain</span>
+                    </div>
+                    <pre><code>from langchain_openai import OpenAIEmbeddings
+import numpy as np
+
+embeddings = OpenAIEmbeddings()
+
+def score_by_relevance(messages: list, query: str) -> list[tuple[float, dict]]:
+    """Score messages by semantic relevance to query."""
+    
+    # Embed the query
+    query_embedding = embeddings.embed_query(query)
+    
+    # Score each message
+    scored = []
+    for msg in messages:
+        msg_embedding = embeddings.embed_query(msg.content)
+        
+        # Cosine similarity
+        similarity = np.dot(query_embedding, msg_embedding) / (
+            np.linalg.norm(query_embedding) * np.linalg.norm(msg_embedding)
+        )
+        
+        scored.append((similarity, msg))
+    
+    # Sort by score descending
+    return sorted(scored, key=lambda x: x[0], reverse=True)
+
+def filter_by_relevance(messages: list, query: str, top_k: int = 10) -> list:
+    """Keep only the most relevant messages."""
+    
+    # Always keep system message
+    system_msg = messages[0] if messages[0].type == "system" else None
+    to_score = messages[1:] if system_msg else messages
+    
+    # Score and filter
+    scored = score_by_relevance(to_score, query)
+    top_messages = [msg for _, msg in scored[:top_k]]
+    
+    # Restore chronological order
+    top_messages.sort(key=lambda m: messages.index(m))
+    
+    return [system_msg] + top_messages if system_msg else top_messages</code></pre>
+                </div>
+
+                <h3>Multi-Factor Scoring</h3>
+                <p>Combine multiple signals for more nuanced prioritization:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from dataclasses import dataclass
+from datetime import datetime
+
+@dataclass
+class ScoredMessage:
+    message: dict
+    relevance_score: float
+    recency_score: float
+    importance_score: float
+    total_score: float
+
+def calculate_recency_score(msg_index: int, total_messages: int) -> float:
+    """Score based on position (more recent = higher)."""
+    return msg_index / total_messages
+
+def calculate_importance_score(message: dict) -> float:
+    """Score based on message metadata and content."""
+    score = 0.5  # Base score
+    
+    # Pinned messages are important
+    if message.metadata.get("pinned"):
+        score += 0.5
+    
+    # Tool results might be important
+    if message.type == "tool":
+        score += 0.2
+    
+    # Messages with explicit importance markers
+    if message.metadata.get("importance") == "high":
+        score += 0.3
+    
+    return min(score, 1.0)
+
+def multi_factor_filter(
+    messages: list, 
+    query: str, 
+    max_tokens: int = 4000,
+    weights: dict = None
+) -> list:
+    """Filter using weighted multi-factor scoring."""
+    
+    weights = weights or {
+        "relevance": 0.5,
+        "recency": 0.3,
+        "importance": 0.2
+    }
+    
+    scored_messages = []
+    for i, msg in enumerate(messages):
+        relevance = get_semantic_similarity(msg.content, query)
+        recency = calculate_recency_score(i, len(messages))
+        importance = calculate_importance_score(msg)
+        
+        total = (
+            weights["relevance"] * relevance +
+            weights["recency"] * recency +
+            weights["importance"] * importance
+        )
+        
+        scored_messages.append(ScoredMessage(
+            message=msg,
+            relevance_score=relevance,
+            recency_score=recency,
+            importance_score=importance,
+            total_score=total
+        ))
+    
+    # Sort by total score
+    scored_messages.sort(key=lambda x: x.total_score, reverse=True)
+    
+    # Take top messages within token budget
+    selected = []
+    token_count = 0
+    for scored in scored_messages:
+        msg_tokens = count_tokens([scored.message])
+        if token_count + msg_tokens <= max_tokens:
+            selected.append(scored.message)
+            token_count += msg_tokens
+    
+    # Restore chronological order
+    selected.sort(key=lambda m: messages.index(m))
+    
+    return selected</code></pre>
+                </div>
+
+                <h3>LLM-Based Relevance Assessment</h3>
+                <p>Use an LLM to assess relevance when semantic similarity isn't enough:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from pydantic import BaseModel
+
+class RelevanceAssessment(BaseModel):
+    message_id: int
+    is_relevant: bool
+    relevance_reason: str
+    score: float  # 0-1
+
+async def llm_relevance_filter(
+    messages: list, 
+    query: str, 
+    model
+) -> list[RelevanceAssessment]:
+    """Use LLM to assess message relevance."""
+    
+    prompt = f"""Assess which messages are relevant to answering this query:
+
+Query: {query}
+
+Messages:
+{format_indexed_messages(messages)}
+
+For each message, assess:
+1. Is it relevant to answering the query? (true/false)
+2. Why or why not? (brief reason)
+3. Relevance score (0-1)
+
+Return assessments for all messages."""
+
+    response = await model.with_structured_output(
+        list[RelevanceAssessment]
+    ).ainvoke([SystemMessage(content=prompt)])
+    
+    # Filter to relevant messages
+    relevant_ids = [a.message_id for a in response if a.is_relevant]
+    return [messages[i] for i in relevant_ids]</code></pre>
+                </div>
+            </section>
+
+            <section id="scoring">
+                <h2>Scoring Methods</h2>
+
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Method</th>
+                            <th>Speed</th>
+                            <th>Accuracy</th>
+                            <th>Cost</th>
+                            <th>Best For</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Keyword Match</strong></td>
+                            <td>Very Fast</td>
+                            <td>Low</td>
+                            <td>Free</td>
+                            <td>Simple filtering</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Embedding Similarity</strong></td>
+                            <td>Fast</td>
+                            <td>Medium</td>
+                            <td>Low</td>
+                            <td>General relevance</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Cross-Encoder</strong></td>
+                            <td>Medium</td>
+                            <td>High</td>
+                            <td>Medium</td>
+                            <td>Nuanced relevance</td>
+                        </tr>
+                        <tr>
+                            <td><strong>LLM Assessment</strong></td>
+                            <td>Slow</td>
+                            <td>Very High</td>
+                            <td>High</td>
+                            <td>Complex queries</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Cache Embeddings</h4>
+                    <p>
+                        Don't re-embed messages every time. Store embeddings alongside 
+                        messages and only compute for new content.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Preserve Conversation Flow</h4>
+                    <p>
+                        After filtering, restore chronological order. The model expects 
+                        conversations to flow logically.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Keep Paired Messages Together</h4>
+                    <p>
+                        If you keep a question, keep the answer too. Orphaned messages 
+                        confuse the model.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Tune Weights to Your Domain</h4>
+                    <p>
+                        The right balance of relevance vs. recency depends on your use case. 
+                        Customer support may weight recent higher; research may weight relevance.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Don't Over-Filter</h4>
+                    <p>
+                        Aggressive filtering can remove context the model needs. 
+                        Start conservative and tighten based on observed behavior.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="token-budgeting.html" class="related-link">
+                        <span class="related-icon">📊</span>
+                        <div>
+                            <strong>Token Budgeting</strong>
+                            <p>Allocate budgets by category</p>
+                        </div>
+                    </a>
+                    <a href="message-trimming.html" class="related-link">
+                        <span class="related-icon">✂️</span>
+                        <div>
+                            <strong>Message Trimming</strong>
+                            <p>Simpler alternative</p>
+                        </div>
+                    </a>
+                    <a href="rag-retrieval.html" class="related-link">
+                        <span class="related-icon">🔍</span>
+                        <div>
+                            <strong>RAG Retrieval</strong>
+                            <p>Similar relevance scoring</p>
+                        </div>
+                    </a>
+                    <a href="summarization.html" class="related-link">
+                        <span class="related-icon">📝</span>
+                        <div>
+                            <strong>Summarization</strong>
+                            <p>Compress low-priority content</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

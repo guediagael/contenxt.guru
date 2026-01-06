@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life-cycle Context - Context.Guru</title>
+    <meta name="description" content="Master life-cycle context: hooks, middleware, and transformations between agent steps.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="catalog.html">Technique Catalog</a></li>
+                <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header lifecycle-context-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <span>/</span>
+                <span>Life-cycle Context</span>
+            </nav>
+            <h1>🔄 Life-cycle Context</h1>
+            <p class="hero-subtitle">What happens between model and tool calls — middleware, hooks, and state transformations.</p>
+            <span class="context-badge persistent">Persistent Context</span>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <section>
+            <h2>Overview</h2>
+            <p>
+                Life-cycle context gives you control over what happens <strong>between</strong> the 
+                major steps of an agent's execution. This is where you intercept, transform, 
+                validate, and route context as it flows through the agent loop.
+            </p>
+            <p>
+                Think of it as middleware for AI agents — code that runs at specific points 
+                in the execution cycle, giving you hooks to modify behavior without changing 
+                the core logic.
+            </p>
+        </section>
+
+        <section>
+            <h2>Interception Points</h2>
+            <p>
+                Life-cycle context operates at four key interception points in the agent loop:
+            </p>
+
+            <div class="interception-diagram">
+                <div class="loop-phase">
+                    <div class="phase-box model">🤖 Model Call</div>
+                </div>
+                
+                <div class="interception-point">
+                    <div class="point-marker">⬇️</div>
+                    <div class="point-content">
+                        <h4>Pre-Model Hooks</h4>
+                        <p>Inject context, validate inputs, modify messages before the model sees them</p>
+                    </div>
+                </div>
+                
+                <div class="loop-phase">
+                    <div class="phase-box processing">⚙️ Model Processing</div>
+                </div>
+                
+                <div class="interception-point">
+                    <div class="point-marker">⬇️</div>
+                    <div class="point-content">
+                        <h4>Post-Model Hooks</h4>
+                        <p>Validate outputs, filter responses, log completions</p>
+                    </div>
+                </div>
+                
+                <div class="loop-phase">
+                    <div class="phase-box tool">🔧 Tool Execution</div>
+                </div>
+                
+                <div class="interception-point">
+                    <div class="point-marker">⬇️</div>
+                    <div class="point-content">
+                        <h4>Post-Tool Hooks</h4>
+                        <p>Transform results, update state, handle errors</p>
+                    </div>
+                </div>
+                
+                <div class="loop-phase">
+                    <div class="phase-box state">📊 State Update</div>
+                </div>
+                
+                <div class="interception-point">
+                    <div class="point-marker">⬇️</div>
+                    <div class="point-content">
+                        <h4>State Transitions</h4>
+                        <p>Transform state, check conditions, route to next step</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Pre-Model Hooks</h2>
+            <p>
+                Pre-model hooks run immediately before each model invocation. This is where 
+                you assemble the final context that the model will see.
+            </p>
+
+            <div class="use-cases">
+                <div class="use-case">
+                    <span class="use-icon">📥</span>
+                    <div>
+                        <h4>Context Injection</h4>
+                        <p>Insert retrieved documents, user preferences, or time-sensitive information</p>
+                    </div>
+                </div>
+                <div class="use-case">
+                    <span class="use-icon">✂️</span>
+                    <div>
+                        <h4>Message Trimming</h4>
+                        <p>Ensure conversation history fits within context limits</p>
+                    </div>
+                </div>
+                <div class="use-case">
+                    <span class="use-icon">🔧</span>
+                    <div>
+                        <h4>Tool Filtering</h4>
+                        <p>Dynamically adjust which tools are available for this call</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-label">Example: Pre-Model Hook for RAG Injection</div>
+                <pre><code>from langgraph.prebuilt.chat_agent_executor import wrap_model_call
+
+@wrap_model_call
+async def inject_rag_context(messages: list, config: RunnableConfig):
+    """Inject relevant documents before each model call."""
+    
+    # Get the latest user message
+    user_messages = [m for m in messages if m.type == "human"]
+    if not user_messages:
+        return messages
+    
+    latest_query = user_messages[-1].content
+    
+    # Retrieve relevant documents
+    docs = await vector_store.similarity_search(latest_query, k=3)
+    
+    if docs:
+        # Create injection message
+        rag_context = SystemMessage(
+            content=f"""Relevant information from knowledge base:
+            
+{format_documents(docs)}
+
+Use this information to answer the user's question accurately."""
+        )
+        
+        # Insert after system message, before conversation
+        return [messages[0], rag_context] + messages[1:]
+    
+    return messages</code></pre>
+            </div>
+        </section>
+
+        <section>
+            <h2>Post-Model Hooks</h2>
+            <p>
+                Post-model hooks run after the model generates a response but before it's added 
+                to state or tool calls are executed. This is where you validate, filter, or 
+                transform outputs.
+            </p>
+
+            <div class="use-cases">
+                <div class="use-case">
+                    <span class="use-icon">🛡️</span>
+                    <div>
+                        <h4>Safety Filtering</h4>
+                        <p>Check outputs against content policies before they're shown to users</p>
+                    </div>
+                </div>
+                <div class="use-case">
+                    <span class="use-icon">✅</span>
+                    <div>
+                        <h4>Validation</h4>
+                        <p>Ensure tool calls have valid parameters, structured outputs match schemas</p>
+                    </div>
+                </div>
+                <div class="use-case">
+                    <span class="use-icon">📝</span>
+                    <div>
+                        <h4>Logging</h4>
+                        <p>Record completions for debugging, analytics, or fine-tuning</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-label">Example: Post-Model Validation</div>
+                <pre><code>def validate_model_output(response: AIMessage) -> AIMessage:
+    """Validate and potentially modify model output."""
+    
+    # Check for tool calls with missing required params
+    if response.tool_calls:
+        for tool_call in response.tool_calls:
+            if tool_call["name"] == "send_email":
+                if "to" not in tool_call["args"]:
+                    raise ValueError("send_email requires 'to' parameter")
+    
+    # Filter out potentially sensitive content
+    if contains_pii(response.content):
+        response.content = redact_pii(response.content)
+    
+    # Log for monitoring
+    log_completion(response)
+    
+    return response</code></pre>
+            </div>
+        </section>
+
+        <section>
+            <h2>State Transformations</h2>
+            <p>
+                State transformations happen when updating the agent's state between steps. 
+                This is where you can aggregate results, update working memory, and prepare 
+                context for the next iteration.
+            </p>
+
+            <div class="code-block">
+                <div class="code-label">Example: State Reducer with Summarization</div>
+                <pre><code>from langgraph.graph import StateGraph
+from operator import add
+
+class AgentState(TypedDict):
+    messages: Annotated[list[AnyMessage], add]
+    summary: str  # Running summary of conversation
+    turn_count: int
+
+def update_summary(state: AgentState) -> dict:
+    """Update conversation summary periodically."""
+    
+    # Only summarize every 5 turns
+    if state["turn_count"] % 5 != 0:
+        return {"turn_count": state["turn_count"] + 1}
+    
+    # Get messages since last summary
+    recent_messages = state["messages"][-10:]
+    
+    # Generate new summary
+    new_summary = summarize_with_llm(
+        previous_summary=state["summary"],
+        new_messages=recent_messages
+    )
+    
+    return {
+        "summary": new_summary,
+        "turn_count": state["turn_count"] + 1
+    }</code></pre>
+            </div>
+        </section>
+
+        <section>
+            <h2>Interrupts & Human-in-the-Loop</h2>
+            <p>
+                Interrupts are a powerful life-cycle pattern that pauses agent execution to 
+                request human input, approval, or course correction.
+            </p>
+
+            <div class="interrupt-diagram">
+                <div class="interrupt-flow">
+                    <div class="flow-step">Agent proposes action</div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step interrupt">⏸️ INTERRUPT</div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">Human reviews</div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">Agent continues</div>
+                </div>
+            </div>
+
+            <div class="use-cases">
+                <div class="use-case">
+                    <span class="use-icon">💰</span>
+                    <div>
+                        <h4>High-Stakes Actions</h4>
+                        <p>Require approval before sending money, deleting data, or contacting customers</p>
+                    </div>
+                </div>
+                <div class="use-case">
+                    <span class="use-icon">❓</span>
+                    <div>
+                        <h4>Ambiguous Situations</h4>
+                        <p>Ask for clarification when the agent is uncertain about intent</p>
+                    </div>
+                </div>
+                <div class="use-case">
+                    <span class="use-icon">🔄</span>
+                    <div>
+                        <h4>Course Correction</h4>
+                        <p>Let humans redirect the agent if it's going down the wrong path</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-label">Example: Interrupt for Approval</div>
+                <pre><code>from langgraph.checkpoint import MemorySaver
+from langgraph.graph import interrupt
+
+def maybe_send_email(state: AgentState) -> dict:
+    """Send email with human approval for sensitive recipients."""
+    
+    email_draft = state["email_draft"]
+    
+    # Check if recipient is sensitive
+    if is_executive(email_draft["to"]) or is_external(email_draft["to"]):
+        # Interrupt for human approval
+        approval = interrupt({
+            "type": "approval_request",
+            "message": f"Approve sending email to {email_draft['to']}?",
+            "draft": email_draft
+        })
+        
+        if not approval.get("approved"):
+            return {"status": "cancelled", "reason": approval.get("reason")}
+    
+    # Send the email
+    send_email(email_draft)
+    return {"status": "sent"}</code></pre>
+            </div>
+        </section>
+
+        <section>
+            <h2>Common Patterns</h2>
+
+            <div class="patterns-grid">
+                <div class="pattern-card">
+                    <h4>🔀 Conditional Routing</h4>
+                    <p>Route to different nodes based on state or model output</p>
+                    <div class="code-block small">
+                        <pre><code>def route_by_intent(state):
+    intent = state["detected_intent"]
+    if intent == "complaint":
+        return "escalation_node"
+    return "standard_node"</code></pre>
+                    </div>
+                </div>
+
+                <div class="pattern-card">
+                    <h4>🔁 Retry with Context</h4>
+                    <p>Add error context and retry failed operations</p>
+                    <div class="code-block small">
+                        <pre><code>def handle_tool_error(state, error):
+    return {
+        "messages": [SystemMessage(
+            content=f"Tool failed: {error}. Try alternative."
+        )]
+    }</code></pre>
+                    </div>
+                </div>
+
+                <div class="pattern-card">
+                    <h4>📊 Progress Tracking</h4>
+                    <p>Update progress indicators as agent executes</p>
+                    <div class="code-block small">
+                        <pre><code>def track_progress(state):
+    completed = len(state["completed_steps"])
+    total = len(state["plan"])
+    return {"progress": completed / total}</code></pre>
+                    </div>
+                </div>
+
+                <div class="pattern-card">
+                    <h4>🎯 Goal Checking</h4>
+                    <p>Check if the agent has achieved its goal</p>
+                    <div class="code-block small">
+                        <pre><code>def check_completion(state):
+    if state["goal_achieved"]:
+        return END
+    if state["attempts"] > 5:
+        return "fallback_node"
+    return "continue"</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Best Practices</h2>
+
+            <div class="info-box tip">
+                <div class="info-box-title">💡 Keep Hooks Lightweight</div>
+                <p>
+                    Hooks run on every model call. Avoid expensive operations in hooks — 
+                    move heavy processing to dedicated nodes or background tasks.
+                </p>
+            </div>
+
+            <div class="info-box tip">
+                <div class="info-box-title">💡 Use Interrupts Sparingly</div>
+                <p>
+                    Too many interrupts frustrate users. Reserve them for genuinely 
+                    high-stakes or ambiguous situations.
+                </p>
+            </div>
+
+            <div class="info-box tip">
+                <div class="info-box-title">💡 Log at Interception Points</div>
+                <p>
+                    Life-cycle hooks are ideal places for observability. Log state transitions, 
+                    model inputs/outputs, and decision points.
+                </p>
+            </div>
+
+            <div class="info-box warning">
+                <div class="info-box-title">⚠️ Avoid Infinite Loops</div>
+                <p>
+                    When routing based on state, ensure there's always a path to termination. 
+                    Add maximum iteration guards to prevent runaway agents.
+                </p>
+            </div>
+        </section>
+
+        <section>
+            <h2>Related Techniques</h2>
+            <div class="related-links">
+                <a href="techniques/pre-model-hooks.html" class="related-card">
+                    <span class="related-icon">⬇️</span>
+                    <div>
+                        <h4>Pre-Model Hooks</h4>
+                        <p>Intercept before model calls</p>
+                    </div>
+                </a>
+                <a href="techniques/interrupts.html" class="related-card">
+                    <span class="related-icon">⏸️</span>
+                    <div>
+                        <h4>Interrupts</h4>
+                        <p>Human-in-the-loop patterns</p>
+                    </div>
+                </a>
+                <a href="techniques/state-machines.html" class="related-card">
+                    <span class="related-icon">📊</span>
+                    <div>
+                        <h4>State Machines</h4>
+                        <p>Complex flow control</p>
+                    </div>
+                </a>
+                <a href="techniques/error-recovery.html" class="related-card">
+                    <span class="related-icon">🔄</span>
+                    <div>
+                        <h4>Error Recovery</h4>
+                        <p>Graceful failure handling</p>
+                    </div>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="catalog.html">Technique Catalog</a></li>
+                        <li><a href="anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="model-context.html">Model Context</a></li>
+                        <li><a href="tool-context.html">Tool Context</a></li>
+                        <li><a href="lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../js/main.js"></script>
+    
+    <style>
+        .lifecycle-context-header {
+            background: linear-gradient(180deg, rgba(245, 158, 11, 0.1) 0%, var(--bg-dark) 100%);
+        }
+        
+        .interception-diagram {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            margin: var(--spacing-xl) 0;
+        }
+        
+        .loop-phase {
+            display: flex;
+            justify-content: center;
+            margin: var(--spacing-md) 0;
+        }
+        
+        .phase-box {
+            padding: var(--spacing-md) var(--spacing-xl);
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 1.125rem;
+        }
+        
+        .phase-box.model {
+            background: rgba(139, 92, 246, 0.2);
+            border: 2px solid var(--model-context);
+            color: var(--model-context);
+        }
+        
+        .phase-box.processing {
+            background: rgba(148, 163, 184, 0.2);
+            border: 2px solid var(--text-secondary);
+            color: var(--text-secondary);
+        }
+        
+        .phase-box.tool {
+            background: rgba(16, 185, 129, 0.2);
+            border: 2px solid var(--tool-context);
+            color: var(--tool-context);
+        }
+        
+        .phase-box.state {
+            background: rgba(245, 158, 11, 0.2);
+            border: 2px solid var(--lifecycle-context);
+            color: var(--lifecycle-context);
+        }
+        
+        .interception-point {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-lg);
+            padding: var(--spacing-md);
+            margin: var(--spacing-sm) var(--spacing-2xl);
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+            border-left: 4px solid var(--lifecycle-context);
+        }
+        
+        .point-marker {
+            font-size: 1.5rem;
+        }
+        
+        .point-content h4 {
+            margin-bottom: var(--spacing-xs);
+            font-size: 0.9375rem;
+            color: var(--lifecycle-context);
+        }
+        
+        .point-content p {
+            margin-bottom: 0;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .use-cases {
+            display: grid;
+            gap: var(--spacing-md);
+            margin: var(--spacing-lg) 0;
+        }
+        
+        .use-case {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--spacing-md);
+            padding: var(--spacing-md);
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+        }
+        
+        .use-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        
+        .use-case h4 {
+            margin-bottom: var(--spacing-xs);
+            font-size: 0.9375rem;
+        }
+        
+        .use-case p {
+            margin-bottom: 0;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .interrupt-diagram {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            margin: var(--spacing-xl) 0;
+            overflow-x: auto;
+        }
+        
+        .interrupt-flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-md);
+            min-width: 600px;
+        }
+        
+        .flow-step {
+            padding: var(--spacing-md) var(--spacing-lg);
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            font-size: 0.875rem;
+            white-space: nowrap;
+        }
+        
+        .flow-step.interrupt {
+            background: var(--lifecycle-context);
+            color: var(--bg-dark);
+        }
+        
+        .flow-arrow {
+            color: var(--text-secondary);
+            font-size: 1.25rem;
+        }
+        
+        .patterns-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--spacing-lg);
+            margin: var(--spacing-xl) 0;
+        }
+        
+        .pattern-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-lg);
+            border: 1px solid var(--border);
+        }
+        
+        .pattern-card h4 {
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .pattern-card > p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .code-block.small {
+            margin: 0;
+        }
+        
+        .code-block.small pre {
+            font-size: 0.75rem;
+        }
+        
+        .related-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--spacing-md);
+        }
+        
+        .related-card {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            padding: var(--spacing-lg);
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            transition: all var(--transition-fast);
+        }
+        
+        .related-card:hover {
+            border-color: var(--lifecycle-context);
+            transform: translateY(-2px);
+        }
+        
+        .related-icon {
+            font-size: 2rem;
+        }
+        
+        .related-card h4 {
+            margin-bottom: var(--spacing-xs);
+            color: var(--text-primary);
+        }
+        
+        .related-card p {
+            margin-bottom: 0;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</body>
+</html>

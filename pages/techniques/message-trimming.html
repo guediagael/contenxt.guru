@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Message Trimming - Context.Guru</title>
+    <meta name="description" content="Learn how to manage context window limits by intelligently trimming message history.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="technique-styles.css">
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="../../index.html" class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../what-is-context-engineering.html">What is Context Engineering?</a></li>
+                <li><a href="../catalog.html">Technique Catalog</a></li>
+                <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                <li><a href="#" class="btn-primary">GitHub</a></li>
+            </ul>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="page-header technique-header">
+        <div class="page-header-content">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span>/</span>
+                <a href="../catalog.html">Catalog</a>
+                <span>/</span>
+                <span>Message Trimming</span>
+            </nav>
+            <div class="technique-title">
+                <span class="technique-icon">✂️</span>
+                <div>
+                    <h1>Message Trimming</h1>
+                    <div class="technique-meta">
+                        <span class="technique-badge essential">Essential</span>
+                        <span class="technique-badge context-lifecycle">Life-cycle</span>
+                        <span class="technique-category">Context Management</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content technique-page">
+        <aside class="technique-sidebar">
+            <div class="sidebar-section">
+                <h4>Quick Facts</h4>
+                <dl>
+                    <dt>Complexity</dt>
+                    <dd>⭐ Beginner</dd>
+                    <dt>Context Type</dt>
+                    <dd>Life-cycle Context</dd>
+                    <dt>When to Use</dt>
+                    <dd>Every long conversation</dd>
+                </dl>
+            </div>
+            <div class="sidebar-section">
+                <h4>On This Page</h4>
+                <ul class="toc">
+                    <li><a href="#problem">Problem</a></li>
+                    <li><a href="#solution">Solution</a></li>
+                    <li><a href="#implementation">Implementation</a></li>
+                    <li><a href="#strategies">Trimming Strategies</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#related">Related Techniques</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <article class="technique-content">
+            <section id="problem">
+                <h2>Problem</h2>
+                <p>
+                    Every LLM has a finite context window. As conversations grow, you'll eventually 
+                    hit this limit:
+                </p>
+                <ul>
+                    <li><strong>Token limit errors</strong> — API calls fail when context exceeds maximum</li>
+                    <li><strong>Increasing costs</strong> — You pay for every token, including history</li>
+                    <li><strong>Degraded performance</strong> — Models struggle with very long contexts</li>
+                    <li><strong>Latency</strong> — Larger contexts mean slower responses</li>
+                </ul>
+                
+                <div class="info-box danger">
+                    <div class="info-box-title">🚫 Anti-Pattern: Unbounded History</div>
+                    <p>
+                        Keeping the entire conversation history forever will eventually crash your 
+                        agent and dramatically increases costs as conversations grow.
+                    </p>
+                </div>
+            </section>
+
+            <section id="solution">
+                <h2>Solution</h2>
+                <p>
+                    <strong>Message Trimming</strong> removes older messages from history while preserving 
+                    the most important context. The key is trimming intelligently — not just cutting 
+                    at an arbitrary point.
+                </p>
+                
+                <div class="diagram">
+                    <div class="diagram-flow">
+                        <div class="diagram-step">
+                            <span class="step-icon">📜</span>
+                            <span>Full History</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">📊</span>
+                            <span>Count Tokens</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">✂️</span>
+                            <span>Trim Oldest</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="diagram-step">
+                            <span class="step-icon">✅</span>
+                            <span>Within Limit</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="implementation">
+                <h2>Implementation</h2>
+                
+                <h3>Basic Sliding Window</h3>
+                <p>Keep the last N messages or N tokens:</p>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangChain</span>
+                    </div>
+                    <pre><code>from langchain_core.messages import trim_messages
+import tiktoken
+
+def count_tokens(messages: list, model: str = "gpt-4") -> int:
+    """Count tokens in a message list."""
+    encoding = tiktoken.encoding_for_model(model)
+    return sum(len(encoding.encode(m.content)) for m in messages)
+
+# Using LangChain's built-in trim_messages
+trimmed = trim_messages(
+    messages,
+    max_tokens=4000,
+    token_counter=count_tokens,
+    strategy="last",  # Keep the last messages
+    start_on="human",  # Always start with a human message
+    include_system=True  # Always keep the system message
+)</code></pre>
+                </div>
+
+                <h3>LangGraph Integration</h3>
+                <p>Apply trimming as part of your graph's message processing:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from langgraph.graph import StateGraph
+from langchain_core.messages import trim_messages
+
+def trim_message_history(state: AgentState) -> dict:
+    """Trim messages before model call."""
+    messages = state["messages"]
+    
+    trimmed = trim_messages(
+        messages,
+        max_tokens=8000,
+        token_counter=len,  # Simple approximation
+        strategy="last",
+        include_system=True,
+        start_on="human"
+    )
+    
+    return {"messages": trimmed}
+
+# Add as a node before model calls
+graph = StateGraph(AgentState)
+graph.add_node("trim", trim_message_history)
+graph.add_node("model", call_model)
+graph.add_edge("trim", "model")</code></pre>
+                </div>
+
+                <h3>Preserve Important Messages</h3>
+                <p>Mark certain messages as "pinned" to never trim them:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>from langchain_core.messages import HumanMessage
+
+def smart_trim(messages: list, max_tokens: int = 8000) -> list:
+    """Trim while preserving pinned messages."""
+    
+    # Separate pinned and regular messages
+    system_msg = messages[0] if messages[0].type == "system" else None
+    pinned = [m for m in messages if m.metadata.get("pinned")]
+    regular = [m for m in messages if not m.metadata.get("pinned") and m.type != "system"]
+    
+    # Calculate token budget
+    pinned_tokens = count_tokens(pinned)
+    system_tokens = count_tokens([system_msg]) if system_msg else 0
+    remaining_budget = max_tokens - pinned_tokens - system_tokens
+    
+    # Trim regular messages to fit budget
+    trimmed_regular = []
+    for msg in reversed(regular):  # Start from most recent
+        msg_tokens = count_tokens([msg])
+        if remaining_budget >= msg_tokens:
+            trimmed_regular.insert(0, msg)
+            remaining_budget -= msg_tokens
+        else:
+            break
+    
+    # Reconstruct: system + pinned + trimmed regular
+    result = []
+    if system_msg:
+        result.append(system_msg)
+    result.extend(pinned)
+    result.extend(trimmed_regular)
+    
+    return result
+
+# Mark important messages as pinned
+important_context = HumanMessage(
+    content="My account number is 12345",
+    metadata={"pinned": True}
+)</code></pre>
+                </div>
+
+                <h3>Trim with Summary Preservation</h3>
+                <p>Keep a summary of trimmed content:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <span class="code-framework">LangGraph</span>
+                    </div>
+                    <pre><code>async def trim_with_summary(state: AgentState, model) -> dict:
+    """Trim messages but preserve a summary of removed content."""
+    messages = state["messages"]
+    
+    if count_tokens(messages) < 8000:
+        return {"messages": messages}  # No trimming needed
+    
+    # Identify messages to remove
+    to_remove = []
+    to_keep = []
+    
+    # Keep system message and last 10 messages
+    system_msg = messages[0] if messages[0].type == "system" else None
+    recent = messages[-10:] if len(messages) > 10 else messages
+    to_remove = messages[1:-10] if len(messages) > 11 else []
+    
+    if to_remove:
+        # Generate summary of removed messages
+        summary_prompt = f"""Summarize the key points from this conversation history 
+in 2-3 sentences:
+
+{format_messages(to_remove)}"""
+        
+        summary = await model.ainvoke([HumanMessage(content=summary_prompt)])
+        
+        summary_msg = SystemMessage(
+            content=f"[Previous conversation summary: {summary.content}]"
+        )
+        
+        return {
+            "messages": [system_msg, summary_msg] + recent if system_msg else [summary_msg] + recent
+        }
+    
+    return {"messages": messages}</code></pre>
+                </div>
+            </section>
+
+            <section id="strategies">
+                <h2>Trimming Strategies</h2>
+
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Strategy</th>
+                            <th>Description</th>
+                            <th>Pros</th>
+                            <th>Cons</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Last N</strong></td>
+                            <td>Keep most recent messages</td>
+                            <td>Simple, preserves recent context</td>
+                            <td>Loses early important context</td>
+                        </tr>
+                        <tr>
+                            <td><strong>First + Last</strong></td>
+                            <td>Keep first and last messages</td>
+                            <td>Preserves opening context</td>
+                            <td>Loses middle context</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Summarize + Trim</strong></td>
+                            <td>Summarize old messages before removal</td>
+                            <td>Preserves information</td>
+                            <td>Extra LLM call, adds latency</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Priority-based</strong></td>
+                            <td>Keep messages marked as important</td>
+                            <td>Fine-grained control</td>
+                            <td>Requires message annotation</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="best-practices">
+                <h2>Best Practices</h2>
+
+                <div class="practice">
+                    <h4>✅ Always Keep the System Message</h4>
+                    <p>
+                        The system message contains crucial instructions. Never trim it. 
+                        Most trimming utilities have an <code>include_system=True</code> option.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Maintain Conversation Coherence</h4>
+                    <p>
+                        Always start with a human message after trimming. A conversation 
+                        that starts with an AI response is confusing to the model.
+                    </p>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Leave Room for Response</h4>
+                    <p>
+                        Don't fill the context window completely. Leave at least 1000-2000 tokens 
+                        for the model's response.
+                    </p>
+                    <div class="code-block small">
+                        <pre><code># Leave room for response
+max_context = model_context_window - 2000  # Reserve for response
+trimmed = trim_messages(messages, max_tokens=max_context)</code></pre>
+                    </div>
+                </div>
+
+                <div class="practice">
+                    <h4>✅ Trim Complete Exchanges</h4>
+                    <p>
+                        Remove human-AI message pairs together. Don't leave orphaned 
+                        responses or questions.
+                    </p>
+                </div>
+
+                <div class="practice warning">
+                    <h4>⚠️ Account for Tool Messages</h4>
+                    <p>
+                        Tool calls and results can be verbose. Make sure your token 
+                        counting includes these messages.
+                    </p>
+                </div>
+            </section>
+
+            <section id="related">
+                <h2>Related Techniques</h2>
+                <div class="related-grid">
+                    <a href="summarization.html" class="related-link">
+                        <span class="related-icon">📝</span>
+                        <div>
+                            <strong>Summarization</strong>
+                            <p>Compress instead of delete</p>
+                        </div>
+                    </a>
+                    <a href="token-budgeting.html" class="related-link">
+                        <span class="related-icon">📊</span>
+                        <div>
+                            <strong>Token Budgeting</strong>
+                            <p>Systematic token allocation</p>
+                        </div>
+                    </a>
+                    <a href="priority-filtering.html" class="related-link">
+                        <span class="related-icon">🎯</span>
+                        <div>
+                            <strong>Priority Filtering</strong>
+                            <p>Importance-based trimming</p>
+                        </div>
+                    </a>
+                    <a href="scratch-pad.html" class="related-link">
+                        <span class="related-icon">📋</span>
+                        <div>
+                            <strong>Scratch Pad</strong>
+                            <p>Store info outside messages</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">Context<span class="highlight">.Guru</span></span>
+                <p>The definitive guide to Context Engineering for AI Agents</p>
+            </div>
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Learn</h4>
+                    <ul>
+                        <li><a href="../what-is-context-engineering.html">Introduction</a></li>
+                        <li><a href="../catalog.html">Technique Catalog</a></li>
+                        <li><a href="../anti-patterns.html">Anti-Patterns</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Categories</h4>
+                    <ul>
+                        <li><a href="../model-context.html">Model Context</a></li>
+                        <li><a href="../tool-context.html">Tool Context</a></li>
+                        <li><a href="../lifecycle-context.html">Life-cycle Context</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">LangChain Docs</a></li>
+                        <li><a href="#">Contribute</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>Inspired by <a href="https://refactoring.guru">Refactoring.Guru</a> • Built with ❤️ for the AI community</p>
+        </div>
+    </footer>
+
+    <script src="../../js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+/* Shared styles for technique pages */
+
+.technique-header {
+    background: linear-gradient(180deg, rgba(99, 102, 241, 0.1) 0%, var(--bg-dark) 100%);
+}
+
+.technique-title {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+}
+
+.technique-icon {
+    font-size: 4rem;
+}
+
+.technique-title h1 {
+    margin-bottom: var(--spacing-sm);
+}
+
+.technique-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    align-items: center;
+}
+
+.technique-category {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.technique-page {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: var(--spacing-2xl);
+    max-width: 1100px;
+}
+
+.technique-sidebar {
+    position: sticky;
+    top: 100px;
+    height: fit-content;
+}
+
+.sidebar-section {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    margin-bottom: var(--spacing-lg);
+    border: 1px solid var(--border);
+}
+
+.sidebar-section h4 {
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: var(--spacing-md);
+    color: var(--text-secondary);
+}
+
+.sidebar-section dl {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+.sidebar-section dt {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.sidebar-section dd {
+    font-weight: 500;
+    margin-bottom: var(--spacing-sm);
+}
+
+.toc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.toc a {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.toc a:hover {
+    color: var(--primary-light);
+}
+
+.technique-content section {
+    margin-bottom: var(--spacing-2xl);
+    scroll-margin-top: 100px;
+}
+
+.code-header {
+    display: flex;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-sm);
+}
+
+.code-lang, .code-framework {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--radius-sm);
+}
+
+.code-lang {
+    background: var(--primary);
+    color: white;
+}
+
+.code-framework {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-secondary);
+}
+
+.example-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    margin-bottom: var(--spacing-lg);
+    border: 1px solid var(--border);
+}
+
+.example-card h4 {
+    margin-bottom: var(--spacing-sm);
+}
+
+.example-card > p {
+    color: var(--text-secondary);
+    margin-bottom: var(--spacing-md);
+}
+
+.practice {
+    margin-bottom: var(--spacing-xl);
+    padding-left: var(--spacing-lg);
+    border-left: 3px solid var(--tool-context);
+}
+
+.practice.warning {
+    border-left-color: var(--lifecycle-context);
+}
+
+.practice h4 {
+    margin-bottom: var(--spacing-sm);
+}
+
+.practice p {
+    color: var(--text-secondary);
+}
+
+.related-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-md);
+}
+
+.related-link {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    transition: all var(--transition-fast);
+}
+
+.related-link:hover {
+    border-color: var(--primary);
+}
+
+.related-link .related-icon {
+    font-size: 1.5rem;
+}
+
+.related-link strong {
+    display: block;
+    color: var(--text-primary);
+    margin-bottom: var(--spacing-xs);
+}
+
+.related-link p {
+    margin-bottom: 0;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+
+/* Diagram styles */
+.diagram {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-xl);
+    margin: var(--spacing-lg) 0;
+    border: 1px solid var(--border);
+}
+
+.diagram-flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+}
+
+.diagram-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    background: var(--bg-dark);
+    border-radius: var(--radius-md);
+    min-width: 100px;
+}
+
+.diagram-step .step-icon {
+    font-size: 1.5rem;
+}
+
+.diagram-flow .arrow {
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+}
+
+/* State diagram */
+.state-diagram {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--spacing-md);
+}
+
+.state-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--spacing-md);
+    background: var(--bg-dark);
+    border-radius: var(--radius-md);
+    border: 2px solid var(--border);
+    text-align: center;
+}
+
+.state-node.active {
+    border-color: var(--primary);
+    background: rgba(99, 102, 241, 0.1);
+}
+
+.state-node .state-icon {
+    font-size: 1.5rem;
+    margin-bottom: var(--spacing-sm);
+}
+
+/* Comparison table */
+.comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: var(--spacing-lg) 0;
+}
+
+.comparison-table th,
+.comparison-table td {
+    padding: var(--spacing-md);
+    text-align: left;
+    border: 1px solid var(--border);
+}
+
+.comparison-table th {
+    background: var(--bg-card);
+    font-weight: 600;
+}
+
+.comparison-table td {
+    background: var(--bg-dark);
+}
+
+.comparison-table tr:hover td {
+    background: var(--bg-card);
+}
+
+/* Code block small variant */
+.code-block.small pre {
+    font-size: 0.8125rem;
+}
+
+/* Info boxes */
+.info-box {
+    padding: var(--spacing-lg);
+    border-radius: var(--radius-lg);
+    margin: var(--spacing-lg) 0;
+    border-left: 4px solid;
+}
+
+.info-box.info {
+    background: rgba(59, 130, 246, 0.1);
+    border-color: #3b82f6;
+}
+
+.info-box.tip {
+    background: rgba(16, 185, 129, 0.1);
+    border-color: var(--tool-context);
+}
+
+.info-box.warning {
+    background: rgba(245, 158, 11, 0.1);
+    border-color: var(--lifecycle-context);
+}
+
+.info-box.danger {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: #ef4444;
+}
+
+.info-box-title {
+    font-weight: 600;
+    margin-bottom: var(--spacing-sm);
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .technique-page {
+        grid-template-columns: 1fr;
+    }
+    
+    .technique-sidebar {
+        position: static;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--spacing-md);
+    }
+    
+    .related-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .diagram-flow {
+        flex-direction: column;
+    }
+    
+    .diagram-flow .arrow {
+        transform: rotate(90deg);
+    }
+}
+
+@media (max-width: 600px) {
+    .technique-sidebar {
+        grid-template-columns: 1fr;
+    }
+    
+    .technique-title {
+        flex-direction: column;
+    }
+}
